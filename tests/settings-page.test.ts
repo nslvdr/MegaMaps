@@ -5,11 +5,12 @@ import assert from "node:assert/strict";
 import Settings, { DEBUG_HOLD, ERASE_STEP_PAUSE } from "../src/ui/Settings.svelte";
 import { listMaps, removeRecord, saveMap, transact } from "../src/storage/database";
 import { loadSetting, saveSetting } from "../src/storage/settings";
-import { payloadStore } from "../src/storage/payloads";
+import { deleteAllData, payloadStore } from "../src/storage/payloads";
 import { deleteMapPhotos, savePhoto } from "../src/storage/photos";
 import type { MapRecord } from "../src/types";
 import { preference } from "../src/preferences";
-import { saveNavigation } from "../src/storage/navigation";
+import { loadNavigation, saveNavigation } from "../src/storage/navigation";
+import { createBackup, restoreBackup, type Backup } from "../src/storage/backup";
 import { defaultNavigation } from "../src/viewer/navigation";
 
 const options = {
@@ -150,4 +151,29 @@ test("the user row shows the nickname and keeps the first join date it finds", a
   assert.match($("settings-user").textContent!, /nytro/);
   assert.equal($("settings-user-joined").textContent, `Since ${new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(created)}`);
   assert.equal(await loadSetting("joined"), created);
+});
+
+test("a backup confirmed in Settings can be written back to storage", async (t) => {
+  const map: MapRecord = { id: "restored", name: "Quarry", width: 1, height: 1, bytes: 0, backend: "indexeddb",
+    levels: [], created: 1, status: "ready" };
+  const png = new Uint8Array(33);
+  png.set([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2]);
+  await deleteAllData();
+  t.after(deleteAllData);
+  await saveMap(map);
+  await payloadStore("indexeddb").put(map.id, "original", new Blob([png], { type: "image/png" }));
+  await saveNavigation({ ...defaultNavigation(map.id),
+    markers: [{ id: "place", label: "Well", description: "", point: { x: 0.5, y: 0.5 }, kind: "landmark", created: 1 }] });
+  const { file } = await createBackup();
+  await deleteAllData();
+
+  const confirmed: Backup[] = [];
+  const { instance, destroy } = render(Settings, { ...options, restore: (backup) => { confirmed.push(backup); } });
+  t.after(destroy);
+  await instance.review(file);
+  await settle();
+  click("restore-confirm");
+  const create = async (_file: File, _progress: unknown, _signal: AbortSignal, id = "") => ({ ...map, id });
+  await restoreBackup(confirmed[0]!, () => {}, new AbortController().signal, create);
+  assert.deepEqual((await loadNavigation(map.id)).markers.map((marker) => marker.label), ["Well"]);
 });

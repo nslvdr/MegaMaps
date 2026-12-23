@@ -17,6 +17,18 @@ export type Release = {
 /** Newest first. */
 export const changelog: Release[] = [
   {
+    date: "2026-12-23",
+    commit: "79bb3da",
+    fixed: [
+      "Restoring a backup works again.",
+      "Deleting a map and running text detection from the library work again.",
+      "Damaged or incomplete backups and shared maps say what went wrong and what to do.",
+      "When a device runs out of memory or storage while preparing a map, the app says so and what to try.",
+      "Text detection says when it needs a connection to download its files first.",
+    ],
+    ask: true,
+  },
+  {
     date: "2026-11-11",
     commit: "eb4ac12",
     added: [
