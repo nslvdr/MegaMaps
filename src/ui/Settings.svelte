@@ -222,7 +222,8 @@
   }
 
   // What a backup holds and what restoring adds, said before anything is written.
-  let reviewed = $state<{ backup: Backup; summary: string; note: string; added: number }>();
+  // Raw, as IndexedDB can't store the deep proxies $state would make of the backup.
+  let reviewed = $state.raw<{ backup: Backup; summary: string; note: string; added: number }>();
   export async function review(file: Blob) {
     showError();
     const parsed = await readBackup(file);
