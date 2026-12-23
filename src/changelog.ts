@@ -26,6 +26,7 @@ export const changelog: Release[] = [
       "When a device runs out of memory or storage while preparing a map, the app says so and what to try.",
       "Text detection says when it needs a connection to download its files first.",
     ],
+    ask: true,
   },
   {
     date: "2026-11-11",
