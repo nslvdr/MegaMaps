@@ -16,6 +16,7 @@ import { ViewerControls } from "./ui/viewer-controls.svelte";
 import { loadNavigation, lastMap, setLastMap } from "./storage/navigation";
 import { prunePhotos } from "./storage/photos";
 import { initFieldLift, initKeyboardInset, initTapAway } from "./ui/keyboard-inset";
+import { keepScreenOn } from "./ui/wake-lock";
 import { lockPageZoom } from "./ui/page-zoom";
 import { loadOcr } from "./storage/ocr";
 import { needsOcr, type OcrIndex } from "./ocr/index";
@@ -200,6 +201,7 @@ async function importShare(share: SharedMap, destination: ShareDestination): Pro
   await pendingViewSave;
   const controller = new AbortController();
   importing = controller;
+  keepScreenOn(true, controller);
   startProgress(t("Importing shared map"), icons.download, t("Keep Mega Maps open while the share is imported."),
     displayName(share.manifest.map.name), t("Checking shared map…"));
   try {
@@ -224,6 +226,7 @@ async function importShare(share: SharedMap, destination: ShareDestination): Pro
   } finally {
     progressDialog.close();
     importing = undefined;
+    keepScreenOn(false, controller);
   }
 }
 async function sharedImported(result: ShareImportResult, destination: ShareDestination) {
@@ -532,6 +535,7 @@ function importImage(file: File) {
   if (importing) return;
   importing = new AbortController();
   const controller = importing;
+  keepScreenOn(true, controller);
   startProgress(t("Preparing map"), icons.map, t("Keep Mega Maps open while your map is prepared."), file.name, t("Reading image metadata…"));
   const started = Date.now();
   const kind = fileKind(file);
@@ -560,6 +564,7 @@ function importImage(file: File) {
     .finally(() => {
       progressDialog.close();
       importing = undefined;
+      keepScreenOn(false, controller);
     });
 }
 // The tab title carries the percentage too, for imports left in the background.
@@ -612,6 +617,7 @@ async function restore(backup: Backup) {
     return showMessage("Finish the current task first", t("Mega Maps is busy with another map. Let it finish, then restore the backup."));
   const controller = new AbortController();
   importing = controller;
+  keepScreenOn(true, controller);
   startProgress(t("Restoring backup"), icons.restore, t("Keep Mega Maps open while your maps are prepared again."),
     plural(backup.manifest.maps.length, "map"), t("Starting…"));
   try {
@@ -628,6 +634,7 @@ async function restore(backup: Backup) {
   } finally {
     progressDialog.close();
     importing = undefined;
+    keepScreenOn(false, controller);
     channel?.postMessage("changed");
     // The app starts again so every screen loads the restored maps, once the outcome is read.
     if (messageDialog.open) messageDialog.addEventListener("close", () => location.reload(), { once: true });
@@ -723,14 +730,15 @@ async function runOcr(
     done,
   };
   ocrJob = job;
+  keepScreenOn(true, controller);
   ocrErrors.delete(map.id);
-  if (retiling?.mapId === map.id) await stopRetiling();
   const update = () => {
     if (currentMap?.id === map.id)
       controls?.updateOcr(previous, job.message, job.fraction, job.left);
     showOcrJob(job);
   };
   try {
+    if (retiling?.mapId === map.id) await stopRetiling();
     previous = await loadOcr(map.id);
     update();
     const started = Date.now();
@@ -767,6 +775,7 @@ async function runOcr(
     throw error;
   } finally {
     ocrJob = undefined;
+    keepScreenOn(false, controller);
     release();
     if (selectedMap?.id === map.id) void renderOcrSettings();
   }
