@@ -112,6 +112,11 @@ const COMPASS_WAIT_MS = 3000;
 const COMPASS_STEP = 2;
 /** …and waits for readings to hold within this many degrees of their average. */
 const COMPASS_HOLD = 15;
+/** The beam redraws at most this often, and only for a turn this big in degrees:
+ * each redraw repaints every pin and line over the map. */
+const BEAM_WAIT_MS = 100, BEAM_STEP = 3;
+/** Degrees between two headings, the short way round. */
+const gap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 /** What one step of the Calibrate rulers changes: the map's size by a twentieth of a percent, its turn by a twentieth of a degree. */
 const SCALE_STEP = 0.0005, TURN_STEP = (0.05 * Math.PI) / 180;
 /** Height of one north wheel row, as the wheel draws it. */
@@ -127,7 +132,7 @@ const darkMessages: Record<DarkMode["kind"], string> = {
 // map's saved navigation is read again each time `tick` moves.
 export class ViewerControls {
   private viewer?: Pick<Viewer, "setTool" | "updateNavigation" | "jumpTo" | "fitPoints"> &
-    Partial<Pick<Viewer, "setMeasure" | "moveStreets" | "streetsCenter" | "streetsScale" | "markSpot" | "restyle" | "orient" | "straighten" | "setSearch" | "refreshLabels" | "previewPlace" | "pulse" | "reveal" | "showing" | "cover" | "select" | "showTrip" | "showView">>;
+    Partial<Pick<Viewer, "setMeasure" | "moveStreets" | "streetsCenter" | "streetsScale" | "markSpot" | "restyle" | "orient" | "face" | "straighten" | "setSearch" | "refreshLabels" | "previewPlace" | "pulse" | "reveal" | "showing" | "cover" | "select" | "showTrip" | "showView">>;
   /** Bumped whenever the saved navigation changes, so whatever shows it is worked out again. */
   tick = $state(0);
   tool = $state<Tool>("browse");
@@ -275,6 +280,9 @@ export class ViewerControls {
   private heading?: number;
   /** Where the top of the phone points now, in degrees from north. */
   private reading?: number;
+  /** Where the beam points, in degrees clockwise from the map's top. */
+  private beam?: number;
+  private beamTimer?: ReturnType<typeof setTimeout>;
   private stopWatching?: () => void;
   /** Bumped on every start and stop, so a late permission answer is ignored. */
   private compassRun = 0;
@@ -296,7 +304,7 @@ export class ViewerControls {
     if (!streetColors.includes(state.streetColor)) this.state.streetColor = DEFAULT_STREET_COLOR;
     this.bind();
     this.refresh();
-    if (state.rotationMode === "compass") this.resumeCompass();
+    if (this.usesCompass()) this.resumeCompass();
   }
   private static newVisit() {
     return { started: Date.now(), searched: false, measured: false, trip: false, place_added: false, trail_marked: 0 };
@@ -312,12 +320,12 @@ export class ViewerControls {
     this.showDetails(item);
   }
   /** iOS forgets compass access when the app closes and only asks again from a tap,
-   *  so a map reopened in Compass mode asks on the first tap anywhere. */
+   *  so a map reopened in Compass mode or with the beam asks on the first tap anywhere. */
   private resumeCompass() {
     void this.startCompass(false);
     if (!compassNeedsPermission()) return;
     const ask = () => {
-      if (this.state.rotationMode === "compass" && this.compass !== "on") void this.startCompass(true);
+      if (this.usesCompass() && this.compass !== "on") void this.startCompass(true);
     };
     window.addEventListener("touchend", ask, { once: true, capture: true, signal: this.controller.signal });
   }
@@ -1496,7 +1504,22 @@ export class ViewerControls {
     this.state.rotationMode = mode;
     track("rotation_changed", { mode });
     this.changed();
-    if (mode === "compass") void this.startCompass(true);
+    this.restartCompass();
+  }
+  setBeam(on: boolean) {
+    setPreference("compass-beam", on ? "on" : "off");
+    this.tick++;
+    this.restartCompass();
+  }
+  private usesCompass() {
+    return this.state.rotationMode === "compass" || preference("compass-beam") === "on";
+  }
+  /** From a tap, since iOS may have to ask. */
+  private restartCompass() {
+    // The choice may just have shown the north wheel, which could not scroll while hidden.
+    flushSync();
+    this.syncNorthWheel();
+    if (this.usesCompass()) void this.startCompass(true);
     else this.stopCompass();
   }
   /** Tap and Auto pick Compass mode and how it follows. Following reads the
@@ -1524,6 +1547,7 @@ export class ViewerControls {
     this.state.northOffset = wrapNorth(degrees);
     this.persistence.changed();
     this.orient();
+    this.aimBeam();
     this.tick++;
   }
   /** Only a wheel showing another degree moves; a scrolling one already matches. */
@@ -1533,14 +1557,19 @@ export class ViewerControls {
   }
   /** What the line under the rotation list says about the compass. */
   compassHelp() {
+    if (!this.usesCompass()) return "";
+    // Without Compass mode there is no choice to tap again, only the beam's switch.
+    const following = this.state.rotationMode === "compass";
     const help: Partial<Record<CompassStatus, string>> = {
       waiting: t("Looking for the compass…"),
       missing: compassNeedsPermission()
-        ? t("Tap your compass choice again to turn it on.")
-        : t("No compass found. Compass mode needs a phone or tablet."),
-      blocked: t("Compass access is off. Allow motion and orientation access for this site, then tap your choice again."),
+        ? following ? t("Tap your compass choice again to turn it on.") : t("Turn the beam off and on again to use the compass.")
+        : following ? t("No compass found. Compass mode needs a phone or tablet.") : t("No compass found. The beam needs a phone or tablet."),
+      blocked: following
+        ? t("Compass access is off. Allow motion and orientation access for this site, then tap your choice again.")
+        : t("Compass access is off. Allow motion and orientation access for this site, then turn the beam off and on again."),
     };
-    return (this.state.rotationMode === "compass" && help[this.compass]) || "";
+    return help[this.compass] ?? "";
   }
   /** Asks for the compass when `ask` (from a tap), then follows it. */
   private async startCompass(ask: boolean) {
@@ -1561,7 +1590,6 @@ export class ViewerControls {
     // a real turn restarts the hold, and a heading that returns averages
     // back to where the map is. Live skips the wait. Smaller changes are
     // left alone: following each one redraws the map nonstop.
-    const gap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
     let hold: { x: number; y: number } | undefined, settle: ReturnType<typeof setTimeout> | undefined;
     const held = () => (((Math.atan2(hold!.y, hold!.x) * 180) / Math.PI) + 360) % 360;
     const drop = () => {
@@ -1570,6 +1598,12 @@ export class ViewerControls {
     };
     const stop = watchCompass((heading) => {
       this.reading = heading;
+      if (this.compass !== "on") this.compass = "on";
+      this.beamTimer ??= setTimeout(() => {
+        this.beamTimer = undefined;
+        this.aimBeam();
+      }, BEAM_WAIT_MS);
+      if (this.state.rotationMode !== "compass") return;
       const delay = followDelay(), shown = this.heading;
       if (hold && (!delay || gap(heading, held()) >= COMPASS_HOLD)) drop();
       if (delay !== undefined && (shown === undefined || (delay === 0 && gap(heading, shown) >= COMPASS_STEP))) {
@@ -1590,7 +1624,6 @@ export class ViewerControls {
         hold.x += Math.cos(radians);
         hold.y += Math.sin(radians);
       }
-      if (this.compass !== "on") this.compass = "on";
     });
     const timer = setTimeout(() => {
       if (this.compass === "waiting") this.compass = "missing";
@@ -1608,6 +1641,9 @@ export class ViewerControls {
     this.compass = "off";
     this.heading = this.reading = undefined;
     this.viewer?.orient?.(undefined);
+    clearTimeout(this.beamTimer);
+    this.beamTimer = undefined;
+    this.aimBeam();
   }
   /** In Tap, a double tap on the map turns it to the phone; otherwise it does nothing. */
   private orientOnTap() {
@@ -1615,6 +1651,14 @@ export class ViewerControls {
     if (this.reading === undefined) return;
     this.heading = this.reading;
     this.orient();
+  }
+  /** The red dot's beam points where the phone does, whichever way the map is turned. */
+  private aimBeam() {
+    const beam = this.reading === undefined || preference("compass-beam") === "off" ? undefined
+      : (this.reading + this.state.northOffset + 360) % 360;
+    if (beam === this.beam || (beam !== undefined && this.beam !== undefined && gap(beam, this.beam) < BEAM_STEP)) return;
+    this.beam = beam;
+    this.viewer?.face?.(beam === undefined ? undefined : (beam * Math.PI) / 180);
   }
   /** The map's north points where the phone says north is. */
   private orient() {

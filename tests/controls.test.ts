@@ -1880,6 +1880,71 @@ test("a map reopened in Compass mode asks for the compass again on the first tap
   assert.equal(asked, 1, "only the first tap asks");
 });
 
+test("the direction beam follows the compass whatever the rotation mode, from the map's own north", async (t) => {
+  let permission: PermissionState = "denied";
+  Object.defineProperty(globalThis, "DeviceOrientationEvent", {
+    value: { requestPermission: async () => permission },
+    configurable: true,
+  });
+  t.after(() => {
+    delete (globalThis as { DeviceOrientationEvent?: unknown }).DeviceOrientationEvent;
+    localStorage.removeItem("megamaps:compass-beam");
+  });
+  const map = mapRecord("beam");
+  const state = { ...defaultNavigation(map.id), northOffset: 20 };
+  const beams: (number | undefined)[] = [], orientations: (number | undefined)[] = [];
+  openMap(t, map, state, {
+    face(direction) { beams.push(direction === undefined ? undefined : Math.round((direction * 180) / Math.PI)); },
+    orient(rotation) { orientations.push(rotation); },
+  });
+  click("open-rotation");
+  heading(90);
+  assert.deepEqual(beams, [], "off until asked for");
+  $("north-offset").scrollTop = 0; // A browser can't scroll it while it's hidden.
+  pick("compass-beam", true);
+  assert.equal($("north-field").hidden, false, "the beam needs the map's north too");
+  assert.equal($("north-offset").scrollTop, (20 + 179) * 32, "its wheel opens on the saved degree");
+  await settle();
+  assert.match(text("rotation-help"), /access is off.*turn the beam off and on/);
+  permission = "granted";
+  pick("compass-beam", false);
+  assert.equal($("rotation-help").hidden, true);
+  pick("compass-beam", true);
+  await settle();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const face = (degrees: number) => {
+    heading(degrees);
+    t.mock.timers.tick(100);
+  };
+  face(90);
+  assert.deepEqual(beams, [110]);
+  face(92);
+  assert.deepEqual(beams, [110], "a small sway redraws nothing");
+  heading(120);
+  heading(350);
+  assert.deepEqual(beams, [110], "readings wait their turn");
+  t.mock.timers.tick(100);
+  assert.deepEqual(beams, [110, 10], "then the latest counts, past north");
+  assert.ok(orientations.every((rotation) => rotation === undefined), "a locked map stays put");
+  // In Compass mode the map turns as well, and leaving it keeps the beam.
+  pick("compass-follow-auto");
+  await settle();
+  face(90);
+  assert.equal(beams.at(-1), 110);
+  assert.equal(orientations.at(-1), (-110 * Math.PI) / 180);
+  pick("rotation-locked");
+  await settle();
+  assert.equal(orientations.at(-1), undefined);
+  face(45);
+  assert.equal(beams.at(-1), 65);
+  pick("compass-beam", false);
+  assert.equal(beams.at(-1), undefined);
+  const shown = beams.length;
+  face(200);
+  assert.equal(beams.length, shown);
+  t.mock.timers.reset();
+});
+
 test("dark map, brightness, layers and the streets' look restyle the map without rebuilding its places", async (t) => {
   const map = mapRecord("restyle");
   const state = { ...defaultNavigation(map.id), geo: { x: 0.5, y: 0.34, scale: 1e-7, rotation: 0 }, streets: true };
