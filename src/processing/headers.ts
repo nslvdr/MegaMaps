@@ -3,7 +3,6 @@ import { MAX_FILE_BYTES, MAX_PIXELS, MAX_SIDE, MAX_SOURCE_PIXELS, type ImageHead
 const text = (bytes: Uint8Array, start: number, count: number) =>
   String.fromCharCode(...bytes.subarray(start, start + count));
 function exifOrientation(data: Uint8Array): number {
-  if (text(data, 0, 6) !== "Exif\0\0") return 1;
   const v = new DataView(data.buffer, data.byteOffset + 6, data.byteLength - 6);
   const little = v.getUint16(0) === 0x4949;
   if ((!little && v.getUint16(0) !== 0x4d4d) || v.getUint16(2, little) !== 42)
@@ -79,7 +78,8 @@ export async function readHeader(file: Blob): Promise<ImageHeader> {
         const segment = new Uint8Array(
           await file.slice(p + 4, p + 2 + length).arrayBuffer(),
         );
-        if (segment.length >= 14) orientation = exifOrientation(segment);
+        // XMP uses the same marker, often after EXIF, and must not reset the orientation.
+        if (segment.length >= 14 && text(segment, 0, 6) === "Exif\0\0") orientation = exifOrientation(segment);
       }
       if ([0xc0, 0xc1, 0xc2].includes(code)) {
         const info = new DataView(await file.slice(p + 4, p + 9).arrayBuffer());
@@ -139,3 +139,6 @@ export function mapSize(width: number, height: number) {
   const side = (length: number) => Math.max(1, Math.floor(length * scale + 1e-6));
   return scale === 1 ? { width, height } : { width: side(width), height: side(height) };
 }
+/** The size of an image once turned; orientations from 5 up swap its sides. */
+export const turnedSize = ({ width, height }: { width: number; height: number }, orientation = 1) =>
+  orientation >= 5 ? { width: height, height: width } : { width, height };

@@ -27,6 +27,7 @@ onmessage = async (event: MessageEvent<RetileRequest>) => {
       header = await readHeader(original);
     const converted = header.format === "jpeg";
     if (converted) {
+      // Maps this old were all made from the pixels as stored, never turned.
       await decodeJPEG(original, header, map.id, map.backend, tileBand(header, canvas, tiles, map.id, () => {}));
       await buildParents(map.levels, canvas, tiles, map.id, () => {});
     }
