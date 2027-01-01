@@ -5,7 +5,7 @@
   import { popoverPosition } from "../popover-position";
   import type { ViewerControls } from "../viewer-controls.svelte";
 
-  // A Saved section's menu: its order, picked once, and for places the kinds to
+  // View's checklist of the kinds of place on the map, or a Saved section's menu: its order, picked once, and for places the kinds to
   // show, several at a time; each ticks what's chosen. It sits beside the panel,
   // outside its scrolling content, kept inside the panel's edges.
   let { controls }: { controls: ViewerControls } = $props();
@@ -13,7 +13,7 @@
   let menu: HTMLElement;
   const open = $derived(!!controls.menu && controls.rowMenu === controls.menu);
   const groups = $derived((controls.tick, controls.placeOrder, controls.routeOrder, controls.menu ? controls.menuGroups() : []));
-  const label = $derived(controls.menu === "routes-order" ? t("Order routes") : t("Order and filter places"));
+  const label = $derived(controls.menu === "routes-order" ? t("Order routes") : controls.menu === "places-kinds" ? t("Place types") : t("Order and filter places"));
 
   // Placed once it's laid out, again after the panel has risen into place.
   $effect(() => {
@@ -23,9 +23,13 @@
     const anchor = document.getElementById(controls.menu), sheet = document.getElementById("sheet");
     const origin = menu.offsetParent?.getBoundingClientRect();
     if (!anchor || !sheet || !origin) return;
-    const bounds = sheet.getBoundingClientRect();
-    menu.style.width = `${Math.max(0, Math.min(WIDTH, bounds.width - 16))}px`;
-    const position = popoverPosition(anchor.getBoundingClientRect(), bounds, { width: WIDTH, height: menu.scrollHeight + 2 });
+    const panel = sheet.getBoundingClientRect(), button = anchor.getBoundingClientRect();
+    // View is short, so its checklist runs on below it, clear of the home bar,
+    // and beside the Places tile, whose count stays in sight.
+    const kinds = controls.menu === "places-kinds";
+    const bounds = kinds ? { left: panel.left, right: panel.right, top: panel.top, bottom: Math.max(panel.bottom, origin.bottom - 26) } : panel;
+    menu.style.width = `${Math.max(0, Math.min(WIDTH, panel.width - 16))}px`;
+    const position = popoverPosition(kinds ? { left: button.left, right: panel.right - 20, top: button.top, bottom: button.bottom } : button, bounds, { width: WIDTH, height: menu.scrollHeight + 2 });
     menu.style.left = `${position.left - origin.left}px`;
     menu.style.top = `${position.top - origin.top}px`;
     menu.style.maxHeight = `${position.maxHeight}px`;
@@ -36,7 +40,9 @@
   class="motion absolute z-5 w-216 origin-top-right overflow-y-auto overscroll-contain rounded-md border border-glass-line bg-panel p-8 shadow-popover
     [--enter-from:scale(0.92)]">
   {#each groups as group, index (group.label)}
-    <div class={["px-12 py-4 text-small font-semibold text-muted", index > 0 && "mt-8 border-t border-line pt-12"]}>{group.label}</div>
+    {#if group.label}
+      <div class={["px-12 py-4 text-small font-semibold text-muted", index > 0 && "mt-8 border-t border-line pt-12"]}>{group.label}</div>
+    {/if}
     {#each group.items as item (item.label)}
       <button type="button" role={item.role} aria-checked={item.checked} onclick={item.action}
         class="relative flex min-h-46 w-full items-center gap-12 rounded-sm bg-transparent px-12 py-8 text-left text-body font-semibold

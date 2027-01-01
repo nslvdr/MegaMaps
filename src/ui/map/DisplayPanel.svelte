@@ -5,15 +5,14 @@
   import Icon from "../kit/Icon.svelte";
   import Switch from "../kit/Switch.svelte";
   import BrightnessTile from "./BrightnessTile.svelte";
-  import { placeIcon } from "../place-icon";
-  import { BRIGHTNESS_LEVELS, layerNames, markerKinds, STREET_LEVELS, streetColors } from "../../viewer/navigation";
+  import { BRIGHTNESS_LEVELS, layerNames, STREET_LEVELS, streetColors } from "../../viewer/navigation";
   import { streetSwatch } from "../../viewer/street-tiles";
   import type { ViewerControls } from "../viewer-controls.svelte";
 
   // View settings: Dark map for everything, then two sections alike, each a
   // Brightness slider over a row of three tiles: the map and its layers, and
-  // the streets once the map is lined up with them. Under the map's tiles, a chip
-  // for each kind of place saved here shows or hides that kind.
+  // the streets once the map is lined up with them. The Places tile's filter opens a
+  // checklist of the kinds of place to show.
   let { controls, hidden }: { controls: ViewerControls; hidden: boolean } = $props();
   const view = $derived.by(() => {
     controls.tick;
@@ -22,7 +21,7 @@
       street: { brightness: state.streetBrightness, color: state.streetColor, fade: state.streetFade },
       status: controls.darkStatus(), counts: { routes: state.routes.length, places: state.markers.length,
         shown: state.markers.filter((marker) => !state.hiddenKinds.includes(marker.kind)).length },
-      kinds: controls.savedKinds().map((kind) => ({ kind, on: !state.hiddenKinds.includes(kind) })), streets: controls.streetsView() };
+      filter: state.layers.places && controls.offersKinds(), streets: controls.streetsView() };
   });
   const layers = {
     routes: { label: t("Routes"), icon: icons.route, neon: "[--k:var(--kind-route)]", id: "layer-routes" },
@@ -60,28 +59,26 @@
   <!-- A hidden layer reads as off at a glance: its tile greys and says so. -->
   <div role="group" aria-label={t("Show on map")} class="grid grid-cols-3 gap-8">
     {#each layerNames as layer (layer)}
-      <label class={[tile(view.layers[layer]), layers[layer].neon, small]}>
-        <input type="checkbox" role="switch" id={layers[layer].id} aria-label={layers[layer].label} checked={view.layers[layer]}
-          onchange={(event) => controls.setLayer(layer, event.currentTarget.checked)} class={fill} />
-        <span class={tileIcon(view.layers[layer])}><Icon svg={layers[layer].icon} /></span>
-        <span class={tileText}><strong class={view.layers[layer] ? "text-text" : "text-muted"}>{layers[layer].label}</strong>
-          <small id="{layers[layer].id}-hint">{hint(layer)}</small></span>
-      </label>
+      <div class={["relative grid min-w-0", layers[layer].neon]}>
+        <label class={[tile(view.layers[layer]), small]}>
+          <input type="checkbox" role="switch" id={layers[layer].id} aria-label={layers[layer].label} checked={view.layers[layer]}
+            onchange={(event) => controls.setLayer(layer, event.currentTarget.checked)} class={fill} />
+          <span class={tileIcon(view.layers[layer])}><Icon svg={layers[layer].icon} /></span>
+          <span class={tileText}><strong class={view.layers[layer] ? "text-text" : "text-muted"}>{layers[layer].label}</strong>
+            <small id="{layers[layer].id}-hint">{hint(layer)}</small></span>
+        </label>
+        <!-- As in Saved: a 44px target around a small ring, lit while some kinds are hidden. -->
+        {#if layer === "places" && view.filter}
+          {@const open = controls.rowMenu === "places-kinds"}
+          <button type="button" id="places-kinds" data-menu aria-label={t("Place types")} aria-haspopup="menu" aria-expanded={open}
+            aria-controls={open ? "saved-section-menu" : undefined} onclick={() => controls.toggleMenu("places-kinds")}
+            class="absolute top-4 right-4 grid size-44 place-items-center rounded-full bg-transparent p-0"
+            ><Icon svg={icons.filter} class={["size-28 rounded-full p-6", open || view.counts.shown < view.counts.places
+              ? "text-k tint-k/14 inset-ring inset-ring-k/45" : "bg-black text-muted inset-ring inset-ring-line"].join(" ")} /></button>
+        {/if}
+      </div>
     {/each}
   </div>
-  <!-- With one kind, its chip would only repeat the Places tile, unless it's hidden. -->
-  {#if view.kinds.length > 1 || view.kinds.some(({ on }) => !on)}
-    <div role="group" aria-label={t("Place types")} class={["flex flex-wrap gap-8", !view.layers.places && "opacity-40"]}>
-      {#each view.kinds as { kind, on } (kind)}
-        <label style:--k={markerKinds[kind].color}
-          class={[tile(on), "relative flex min-h-44 cursor-pointer items-center gap-6 rounded-pill! pr-12 pl-8 text-small font-semibold", !on && "text-muted"]}>
-          <input type="checkbox" role="switch" id="kind-{kind}" aria-label={markerKinds[kind].label} checked={on} disabled={!view.layers.places}
-            onchange={(event) => controls.setKind(kind, event.currentTarget.checked)} class={fill} />
-          <Icon svg={placeIcon(kind)} class={["size-26", !on && "opacity-45 grayscale"].filter(Boolean).join(" ")} />{markerKinds[kind].label}
-        </label>
-      {/each}
-    </div>
-  {/if}
 
   <!-- Streets only become a layer once the map is lined up with them. Hidden,
        their settings dim rather than go, so the panel keeps its shape. -->

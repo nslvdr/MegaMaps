@@ -58,7 +58,7 @@ export type Sheet = (typeof sheets)[number] | "search";
 /** The place card's Delete and the trail mark's, each armed by a first tap. */
 type CardDelete = "marker-delete" | "mark-delete";
 type Kind = MapMarker["kind"];
-export type SectionMenu = "routes-order" | "places-order";
+export type SectionMenu = "routes-order" | "places-order" | "places-kinds";
 /** Every passing message is one pill: a tone sets its icon and outline color. */
 export const toastIcons = { done: icons.check, quiet: icons.check, removed: icons.trash, error: icons.alert };
 export type ToastTone = keyof typeof toastIcons;
@@ -428,7 +428,8 @@ export class ViewerControls {
       if (!kinds.includes(kind) || this.state.markers.length < 2) this.placeKinds.delete(kind);
     // Ordering needs two items, so a section's menu goes with its second item.
     if ((this.rowMenu === "routes-order" && this.state.routes.length < 2) ||
-        (this.rowMenu === "places-order" && this.state.markers.length < 2)) this.rowMenu = undefined;
+        (this.rowMenu === "places-order" && this.state.markers.length < 2) ||
+        (this.rowMenu === "places-kinds" && !this.offersKinds())) this.rowMenu = undefined;
     this.renderTripClock();
     keepScreenOn(screenWanted(preference("screen-awake"), this.state.trail.length > 0));
     this.tick++;
@@ -1485,7 +1486,7 @@ export class ViewerControls {
     this.changed(true);
   }
   /** Shows or hides one kind of place on the map. */
-  setKind(kind: Kind, on: boolean) {
+  private setKind(kind: Kind, on: boolean) {
     this.state.hiddenKinds = this.state.hiddenKinds.filter((hidden) => hidden !== kind);
     if (!on) this.state.hiddenKinds.push(kind);
     this.changed(true);
@@ -2013,6 +2014,11 @@ export class ViewerControls {
           setPreference("route-order", this.routeOrder = order);
           pick();
         })) }];
+    if (this.menu === "places-kinds")
+      return [{ label: "", items: this.savedKinds().map((kind) => {
+        const shown = !this.state.hiddenKinds.includes(kind);
+        return item("menuitemcheckbox", markerKinds[kind].label, placeIcon(kind), shown, () => this.setKind(kind, !shown));
+      }) }];
     return [
       { label: t("Order"), items: (Object.entries(placeOrders) as [keyof typeof placeOrders, string][]).map(([order, label]) =>
         item("menuitemradio", label, icons[order], order === this.placeOrder, () => {
@@ -2027,8 +2033,13 @@ export class ViewerControls {
       ] },
     ];
   }
+  /** With one kind, hiding it would only repeat the Places switch; once hidden, it can still come back. */
+  offersKinds() {
+    const kinds = this.savedKinds();
+    return kinds.length > 1 || kinds.some((kind) => this.state.hiddenKinds.includes(kind));
+  }
   /** Each kind of place saved here, in the picker's order. */
-  savedKinds() {
+  private savedKinds() {
     const kinds = new Set(this.state.markers.map((marker) => marker.kind));
     return (Object.keys(markerKinds) as Kind[]).filter((kind) => kinds.has(kind));
   }
