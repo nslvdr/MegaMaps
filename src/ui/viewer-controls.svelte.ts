@@ -2011,7 +2011,10 @@ export class ViewerControls {
   }
   menuGroups() {
     const item = (role: "menuitemradio" | "menuitemcheckbox", label: string, icon: string, checked: boolean, action: () => void) =>
-      ({ role, label, icon, checked, action });
+      ({ role, label, icon, checked, action, kind: undefined });
+    // `on` fills its round icon: its places show.
+    const kindItem = (kind: Kind, checked: boolean, on: boolean, action: () => void) =>
+      ({ role: "menuitemcheckbox" as const, label: markerKinds[kind].label, icon: undefined, checked, action, kind, on });
     const pick = () => this.closeRowMenu();
     if (this.menu === "routes-order")
       return [{ label: t("Order"), items: (Object.entries(routeOrders) as [keyof typeof routeOrders, string][]).map(([order, label]) =>
@@ -2022,7 +2025,7 @@ export class ViewerControls {
     if (this.menu === "places-kinds")
       return [{ label: "", items: this.savedKinds().map((kind) => {
         const shown = !this.state.hiddenKinds.includes(kind);
-        return item("menuitemcheckbox", markerKinds[kind].label, placeIcon(kind), shown, () => this.setKind(kind, !shown));
+        return kindItem(kind, shown, shown, () => this.setKind(kind, !shown));
       }) }];
     return [
       { label: t("Order"), items: (Object.entries(placeOrders) as [keyof typeof placeOrders, string][]).map(([order, label]) =>
@@ -2032,7 +2035,7 @@ export class ViewerControls {
         })) },
       { label: t("Type"), items: [
         item("menuitemcheckbox", t("All types"), icons.pin, !this.placeKinds.size, () => this.placeKinds.clear()),
-        ...this.savedKinds().map((kind) => item("menuitemcheckbox", markerKinds[kind].label, placeIcon(kind), this.placeKinds.has(kind), () => {
+        ...this.savedKinds().map((kind) => kindItem(kind, this.placeKinds.has(kind), !this.placeKinds.size || this.placeKinds.has(kind), () => {
           if (!this.placeKinds.delete(kind)) this.placeKinds.add(kind);
         })),
       ] },

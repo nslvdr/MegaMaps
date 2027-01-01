@@ -1899,6 +1899,7 @@ test("View shows or hides places by type, and adding a place of a hidden type br
   flushSync();
   assert.deepEqual(state.hiddenKinds, ["graffiti"]);
   assert.deepEqual(ticked(), ["Entrance"]);
+  assert.deepEqual(kinds().map((kind) => kind.querySelector<HTMLElement>("[data-on]")!.dataset.on), ["true", "false"], "a hidden type's circle empties");
   assert.equal($("saved-section-menu").hidden, false, "several types can be picked in a row");
   assert.equal($<HTMLInputElement>("layer-places").checked, true, "the filter leaves the Places switch alone");
   assert.equal(text("layer-places-hint"), "1 of 3");

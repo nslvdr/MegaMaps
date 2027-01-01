@@ -2,6 +2,7 @@
   import { t } from "../../i18n";
   import { icons } from "../icons";
   import Icon from "../kit/Icon.svelte";
+  import KindIcon from "../kit/KindIcon.svelte";
   import { popoverPosition } from "../popover-position";
   import type { ViewerControls } from "../viewer-controls.svelte";
 
@@ -12,8 +13,8 @@
   const WIDTH = 256;
   const row = `relative flex min-h-46 w-full items-center gap-12 rounded-sm bg-transparent px-12 py-4 text-left text-body font-semibold
     enabled:hover:bg-fill-strong enabled:active:bg-fill-strong`;
-  // Pins are as big as on the map; other icons sit centred in the same width.
-  const symbol = "mx-4 size-24 shrink-0 text-muted [&.place-icon]:mx-0 [&.place-icon]:size-32";
+  // Centred in the width of a kind's round icon, so every label lines up.
+  const symbol = "mx-4 size-24 shrink-0 text-muted";
   let menu: HTMLElement;
   const open = $derived(!!controls.menu && controls.rowMenu === controls.menu);
   const groups = $derived((controls.tick, controls.placeOrder, controls.routeOrder, controls.menu ? controls.menuGroups() : []));
@@ -59,7 +60,7 @@
     {/if}
     {#each group.items as item (item.label)}
       <button type="button" role={item.role} aria-checked={item.checked} onclick={item.action} class={row}>
-        <Icon svg={item.icon} class={symbol} /><span>{item.label}</span>
+        {#if item.kind}<KindIcon kind={item.kind} on={item.on} />{:else}<Icon svg={item.icon} class={symbol} />{/if}<span>{item.label}</span>
         <Icon svg={icons.check} class={["ml-auto size-20 text-neon-saved", !item.checked && "invisible"].filter(Boolean).join(" ")} />
       </button>
     {/each}
