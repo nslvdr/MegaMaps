@@ -216,7 +216,7 @@ export const icons = {
   rotationLock: svg(LockKeyhole),
   compass: svg(Compass),
   north: svg(Navigation2),
-  dial: svg(Navigation),
+  arrowhead: svg(Navigation),
   followTap: svg(Pointer),
   speedMid: svg(Footprints),
   speedHigh: svg(Rabbit),

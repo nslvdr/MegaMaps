@@ -114,6 +114,12 @@ export class NavigationOverlay {
   private trip?: Point[];
   /** The mark of that trip being read about. */
   private tripMark?: Point;
+  /** The last mark as a dot, and as an arrowhead once the phone's direction is known. */
+  private here?: { mark: SVGCircleElement; arrow: SVGPathElement };
+  /** Where the phone points, in radians clockwise from the map's top. */
+  private facing?: number;
+  /** How far the map was turned when last drawn. */
+  private rotation = 0;
   private state?: NavigationState;
   /** Places drawn so far: one missing from it was just added and pops in. */
   private placed?: Set<string>;
@@ -168,6 +174,18 @@ export class NavigationOverlay {
     this.trip = points;
     this.tripMark = mark;
     if (this.state) this.rebuild(this.state);
+  }
+  setFacing(direction?: number) {
+    this.facing = direction;
+    this.turnHere();
+  }
+  private turnHere() {
+    if (!this.here) return;
+    const { mark, arrow } = this.here;
+    mark.style.display = this.facing === undefined ? "" : "none";
+    arrow.style.display = this.facing === undefined ? "none" : "";
+    if (this.facing !== undefined)
+      arrow.setAttribute("transform", `rotate(${(((this.facing + this.rotation) * 180) / Math.PI).toFixed(1)})`);
   }
   // Search owns matching place labels, avoiding duplicate callouts at the same pin.
   setSearchMarkers(ids: string[]) {
@@ -357,9 +375,15 @@ export class NavigationOverlay {
     }
     // Where the user is, over everything else: the trail beneath it is only a record.
     const here = state.trail.at(-1);
+    this.here = undefined;
     if (here) {
       const element = node("g", { class: "trail-here" });
-      element.append(node("circle", { r: "18", class: "trail-pulse" }), node("circle", { r: "8", class: "trail-mark" }));
+      this.here = {
+        mark: node("circle", { r: "8", class: "trail-mark" }),
+        arrow: node("path", { d: "M0,-17L12,13L0,7L-12,13Z", "stroke-linejoin": "round", class: "trail-mark trail-facing" }),
+      };
+      this.turnHere();
+      element.append(node("circle", { r: "18", class: "trail-pulse" }), this.here.mark, this.here.arrow);
       this.svg.append(element);
       this.points.push({ element, point: here });
       // The pulse slows, then stops, as the position gets older.
@@ -410,6 +434,11 @@ export class NavigationOverlay {
       "viewBox",
       `0 0 ${viewport.width} ${viewport.height}`,
     );
+    const { rotation = 0 } = camera;
+    if (rotation !== this.rotation) {
+      this.rotation = rotation;
+      this.turnHere();
+    }
     // A route's five paths share its points: casing, line and flow draw one
     // outline and both dot layers another, so each is built once per frame.
     let points: Point[] | undefined, screen: Point[] = [], line = "", dots = "";

@@ -685,6 +685,27 @@ test("the trip's current position is drawn over every place, route and tool", ()
   overlay.dispose();
 });
 
+test("the red dot's arrow keeps to the map's direction as the map turns, and survives a redraw", () => {
+  const { document } = parseHTML('<html><body><svg class="map-overlay"></svg></body></html>');
+  Object.defineProperty(globalThis, "document", { value: document, configurable: true });
+  const svg = document.querySelector<SVGSVGElement>("svg")!;
+  const state = defaultNavigation("facing");
+  const overlay = new NavigationOverlay(svg);
+  const arrow = () => svg.querySelector<SVGPathElement>(".trail-facing");
+  overlay.rebuild(state);
+  overlay.setFacing(Math.PI / 2);
+  assert.equal(arrow(), null, "no arrow without a position");
+  state.trail = [{ x: 100, y: 100, time: Date.now() }];
+  overlay.rebuild(state);
+  assert.equal(arrow()!.getAttribute("transform"), "rotate(90.0)");
+  overlay.draw({ x: 0, y: 0, scale: 1, rotation: -Math.PI / 2 }, { width: 400, height: 800 });
+  assert.equal(arrow()!.getAttribute("transform"), "rotate(0.0)", "facing where the map's top now is");
+  overlay.setFacing(undefined);
+  assert.equal(arrow()!.style.display, "none");
+  assert.equal(svg.querySelector<SVGElement>("circle.trail-mark")!.style.display, "", "a dot again without a direction");
+  overlay.dispose();
+});
+
 test("only a place just added pops in: opening the map and redrawing leave pins still", () => {
   const { document } = parseHTML('<html><body><svg class="map-overlay"></svg></body></html>');
   Object.defineProperty(globalThis, "document", { value: document, configurable: true });

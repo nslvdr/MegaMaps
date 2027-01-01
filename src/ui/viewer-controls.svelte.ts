@@ -112,9 +112,9 @@ const COMPASS_WAIT_MS = 3000;
 const COMPASS_STEP = 2;
 /** …and waits for readings to hold within this many degrees of their average. */
 const COMPASS_HOLD = 15;
-/** The dial's needle moves at most this often, and only for a turn this big in
- * degrees: a phone's compass jitters, and every move costs battery. */
-const DIAL_WAIT_MS = 100, DIAL_STEP = 3;
+/** The arrow redraws at most this often, and only for a turn this big in degrees:
+ * each redraw repaints every pin and line over the map. */
+const ARROW_WAIT_MS = 100, ARROW_STEP = 5;
 /** Degrees between two headings, the short way round. */
 const gap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 /** What one step of the Calibrate rulers changes: the map's size by a twentieth of a percent, its turn by a twentieth of a degree. */
@@ -132,7 +132,7 @@ const darkMessages: Record<DarkMode["kind"], string> = {
 // map's saved navigation is read again each time `tick` moves.
 export class ViewerControls {
   private viewer?: Pick<Viewer, "setTool" | "updateNavigation" | "jumpTo" | "fitPoints"> &
-    Partial<Pick<Viewer, "setMeasure" | "moveStreets" | "streetsCenter" | "streetsScale" | "markSpot" | "restyle" | "orient" | "straighten" | "setSearch" | "refreshLabels" | "previewPlace" | "pulse" | "reveal" | "showing" | "cover" | "select" | "showTrip" | "showView">>;
+    Partial<Pick<Viewer, "setMeasure" | "moveStreets" | "streetsCenter" | "streetsScale" | "markSpot" | "restyle" | "orient" | "face" | "straighten" | "setSearch" | "refreshLabels" | "previewPlace" | "pulse" | "reveal" | "showing" | "cover" | "select" | "showTrip" | "showView">>;
   /** Bumped whenever the saved navigation changes, so whatever shows it is worked out again. */
   tick = $state(0);
   tool = $state<Tool>("browse");
@@ -153,10 +153,6 @@ export class ViewerControls {
   settingUp = $state(false);
   /** How far the map is zoomed in, in screen pixels per image pixel, for the scale bar. */
   zoom = $state(1);
-  /** How far the map is turned on screen, in degrees clockwise, for the direction dial. */
-  private turned = $state(0);
-  /** Where the dial's needle points, in degrees from north. */
-  private facing = $state<number>();
   /** How the search or the last spot went, shown instead of the hint. */
   matchMessage = $state("");
   /** The town or street being searched for. */
@@ -284,7 +280,9 @@ export class ViewerControls {
   private heading?: number;
   /** Where the top of the phone points now, in degrees from north. */
   private reading?: number;
-  private dialTimer?: ReturnType<typeof setTimeout>;
+  /** Where the arrow points, in degrees clockwise from the map's top. */
+  private arrow?: number;
+  private arrowTimer?: ReturnType<typeof setTimeout>;
   private stopWatching?: () => void;
   /** Bumped on every start and stop, so a late permission answer is ignored. */
   private compassRun = 0;
@@ -322,7 +320,7 @@ export class ViewerControls {
     this.showDetails(item);
   }
   /** iOS forgets compass access when the app closes and only asks again from a tap,
-   *  so a map reopened in Compass mode or with the dial asks on the first tap anywhere. */
+   *  so a map reopened in Compass mode or with the arrow asks on the first tap anywhere. */
   private resumeCompass() {
     void this.startCompass(false);
     if (!compassNeedsPermission()) return;
@@ -362,8 +360,6 @@ export class ViewerControls {
       onView: () => {
         const zoom = this.state.view?.scale;
         if (zoom && zoom !== this.zoom) this.zoom = zoom;
-        const turned = Math.round(((this.state.view?.rotation ?? 0) * 180) / Math.PI);
-        if (turned !== this.turned) this.turned = turned;
         this.persistence.moved();
       },
       onTap: (point) => this.onTap(point),
@@ -1510,19 +1506,13 @@ export class ViewerControls {
     this.changed();
     this.restartCompass();
   }
-  setDial(on: boolean) {
-    setPreference("compass-dial", on ? "on" : "off");
+  setArrow(on: boolean) {
+    setPreference("compass-arrow", on ? "on" : "off");
     this.tick++;
     this.restartCompass();
   }
   private usesCompass() {
-    return this.state.rotationMode === "compass" || preference("compass-dial") === "on";
-  }
-  /** How the dial's north and needle are turned on screen, if it shows; no needle until the compass answers. */
-  dialView() {
-    if (preference("compass-dial") === "off") return undefined;
-    const north = this.turned + this.state.northOffset;
-    return { north, needle: this.facing === undefined ? undefined : this.facing + north };
+    return this.state.rotationMode === "compass" || preference("compass-arrow") === "on";
   }
   /** From a tap, since iOS may have to ask. */
   private restartCompass() {
@@ -1557,6 +1547,7 @@ export class ViewerControls {
     this.state.northOffset = wrapNorth(degrees);
     this.persistence.changed();
     this.orient();
+    this.aimArrow();
     this.tick++;
   }
   /** Only a wheel showing another degree moves; a scrolling one already matches. */
@@ -1567,16 +1558,16 @@ export class ViewerControls {
   /** What the line under the rotation list says about the compass. */
   compassHelp() {
     if (!this.usesCompass()) return "";
-    // Without Compass mode there is no choice to tap again, only the dial's switch.
+    // Without Compass mode there is no choice to tap again, only the arrow's switch.
     const following = this.state.rotationMode === "compass";
     const help: Partial<Record<CompassStatus, string>> = {
       waiting: t("Looking for the compass…"),
       missing: compassNeedsPermission()
-        ? following ? t("Tap your compass choice again to turn it on.") : t("Turn the dial off and on again to use the compass.")
-        : following ? t("No compass found. Compass mode needs a phone or tablet.") : t("No compass found. The dial needs a phone or tablet."),
+        ? following ? t("Tap your compass choice again to turn it on.") : t("Turn the arrow off and on again to use the compass.")
+        : following ? t("No compass found. Compass mode needs a phone or tablet.") : t("No compass found. The arrow needs a phone or tablet."),
       blocked: following
         ? t("Compass access is off. Allow motion and orientation access for this site, then tap your choice again.")
-        : t("Compass access is off. Allow motion and orientation access for this site, then turn the dial off and on again."),
+        : t("Compass access is off. Allow motion and orientation access for this site, then turn the arrow off and on again."),
     };
     return help[this.compass] ?? "";
   }
@@ -1608,10 +1599,10 @@ export class ViewerControls {
     const stop = watchCompass((heading) => {
       this.reading = heading;
       if (this.compass !== "on") this.compass = "on";
-      this.dialTimer ??= setTimeout(() => {
-        this.dialTimer = undefined;
-        this.turnNeedle();
-      }, DIAL_WAIT_MS);
+      this.arrowTimer ??= setTimeout(() => {
+        this.arrowTimer = undefined;
+        this.aimArrow();
+      }, ARROW_WAIT_MS);
       if (this.state.rotationMode !== "compass") return;
       const delay = followDelay(), shown = this.heading;
       if (hold && (!delay || gap(heading, held()) >= COMPASS_HOLD)) drop();
@@ -1650,9 +1641,9 @@ export class ViewerControls {
     this.compass = "off";
     this.heading = this.reading = undefined;
     this.viewer?.orient?.(undefined);
-    clearTimeout(this.dialTimer);
-    this.dialTimer = undefined;
-    this.facing = undefined;
+    clearTimeout(this.arrowTimer);
+    this.arrowTimer = undefined;
+    this.aimArrow();
   }
   /** In Tap, a double tap on the map turns it to the phone; otherwise it does nothing. */
   private orientOnTap() {
@@ -1661,8 +1652,13 @@ export class ViewerControls {
     this.heading = this.reading;
     this.orient();
   }
-  private turnNeedle() {
-    if (this.reading !== undefined && (this.facing === undefined || gap(this.reading, this.facing) >= DIAL_STEP)) this.facing = this.reading;
+  /** The red dot's arrow points where the phone does, whichever way the map is turned. */
+  private aimArrow() {
+    const arrow = this.reading === undefined || preference("compass-arrow") === "off" ? undefined
+      : (this.reading + this.state.northOffset + 360) % 360;
+    if (arrow === this.arrow || (arrow !== undefined && this.arrow !== undefined && gap(arrow, this.arrow) < ARROW_STEP)) return;
+    this.arrow = arrow;
+    this.viewer?.face?.(arrow === undefined ? undefined : (arrow * Math.PI) / 180);
   }
   /** The map's north points where the phone says north is. */
   private orient() {

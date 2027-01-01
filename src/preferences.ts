@@ -12,8 +12,8 @@ const choices = {
   "compass-follow": ["auto", "tap"],
   /** How soon Auto follows a new heading, slower to faster. */
   "compass-speed": ["mid", "high", "live"],
-  /** Whether a dial on the map shows which way the phone points. */
-  "compass-dial": ["off", "on"],
+  /** Whether the trip's red dot is an arrow that shows which way the phone points. */
+  "compass-arrow": ["off", "on"],
   /** How the map's bottom menu is drawn: in its black bar, as floating buttons, or as touching segments. */
   "dock-style": ["standard", "floating", "segmented"],
   /** Pace for travel times, in km/h. */

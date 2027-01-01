@@ -828,6 +828,11 @@ export class Viewer {
     this.heading = rotation;
     this.invalidate();
   }
+  /** Points the trip's red dot this way, in radians clockwise from the map's top;
+   * undefined makes it a dot again. Only the dot changes, so the map is not redrawn. */
+  face(direction?: number) {
+    this.overlay?.setFacing(direction);
+  }
   // Sensor readings jitter, so the map follows them smoothly instead of
   // jumping. Glides to a place or zoom finish first; their path is fixed.
   private turn(now: number) {

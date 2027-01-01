@@ -11,13 +11,13 @@
 
   // Rotation is one list: each row is a mode, or Compass mode with how it
   // follows; the chosen row is tinted and checked. Auto's speeds only show for
-  // Compass mode, and the map's north offset for it or the dial.
+  // Compass mode, and the map's north offset for it or the arrow.
   let { controls, hidden }: { controls: ViewerControls; hidden: boolean } = $props();
   const view = $derived.by(() => {
     controls.tick;
     const mode = controls.state.rotationMode;
     return { mode, follow: preference("compass-follow"), speed: preference("compass-speed"), north: controls.state.northOffset,
-      dial: preference("compass-dial") === "on",
+      arrow: preference("compass-arrow") === "on",
       help: controls.compassHelp() };
   });
   const choices = [
@@ -77,18 +77,18 @@
       </div>
     </div>
   </div>
-  <!-- The dial goes with any mode: it shows the direction without turning the map. -->
+  <!-- The arrow goes with any mode: it shows the direction without turning the map. -->
   <div class={[panelCard, "mt-12"]}>
     <label class={[panelRow, "cursor-pointer"]}>
-      <span class={[rowIcon, !view.dial && "bg-fill! text-muted!"]}><Icon svg={icons.dial} /></span>
-      <span class={rowText}><strong>{t("Direction dial")}</strong><small class="text-small leading-compact text-muted"
-        >{t("Shows on the map which way the phone points.")}</small></span>
-      <Switch id="compass-dial" checked={view.dial} onchange={() => controls.setDial(!view.dial)} />
+      <span class={[rowIcon, !view.arrow && "bg-fill! text-muted!"]}><Icon svg={icons.arrowhead} /></span>
+      <span class={rowText}><strong>{t("Direction arrow")}</strong><small class="text-small leading-compact text-muted"
+        >{t("During a trip, the red dot becomes an arrow that points where the phone does.")}</small></span>
+      <Switch id="compass-arrow" checked={view.arrow} onchange={() => controls.setArrow(!view.arrow)} />
     </label>
   </div>
   <!-- Each row explains its mode, so the line below the list only reports the compass. -->
   <p id="rotation-help" role="status" hidden={!view.help} class={fieldHelp}>{view.help}</p>
-  <div id="north-field" hidden={view.mode !== "compass" && !view.dial} class={[panelCard, "mt-12"]}>
+  <div id="north-field" hidden={view.mode !== "compass" && !view.arrow} class={[panelCard, "mt-12"]}>
     <div class={panelRow}>
       <span class={rowIcon}><Icon svg={icons.north} /></span>
       <span class={rowText}><strong id="north-label">{t("North offset")}</strong><small id="north-help"
