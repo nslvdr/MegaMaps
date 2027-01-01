@@ -40,7 +40,7 @@ export async function matchingMaps(manifest: ShareManifest, maps: MapRecord[], s
   const matches: string[] = [];
   for (const map of maps) {
     signal?.throwIfAborted();
-    if (map.width !== manifest.map.width || map.height !== manifest.map.height) continue;
+    if (map.width !== manifest.map.width || map.height !== manifest.map.height || map.orientation !== manifest.map.orientation) continue;
     try {
       if (await mapFingerprint(map, signal) === manifest.map.fingerprint) matches.push(map.id);
     } catch (error) {
@@ -80,7 +80,8 @@ export async function prepareExport(map: MapRecord, state: NavigationState) {
     return copy;
   };
   return {
-    map: { name: map.name, width: map.width, height: map.height, fingerprint: hash },
+    map: { name: map.name, width: map.width, height: map.height, fingerprint: hash,
+      ...(map.orientation ? { orientation: map.orientation } : {}) },
     markers: state.markers.map(stored),
     photos,
     routes: routes.map(stored),
@@ -141,8 +142,8 @@ export async function importAnnotations(
       if (!map || map.status !== "ready") failure = new Error(t("This map is no longer available."));
       else if (map.width !== manifest.map.width || map.height !== manifest.map.height)
         failure = new Error(t("Choose a map with the same dimensions as the shared map."));
-      // Places are pixel positions, so only the exact same image keeps them aligned.
-      else if (map.fingerprint !== manifest.map.fingerprint)
+      // Places are pixel positions, so only the exact same image, turned the same way, keeps them aligned.
+      else if (map.fingerprint !== manifest.map.fingerprint || map.orientation !== manifest.map.orientation)
         failure = new Error(t("This map doesn’t use the same image as the shared map."));
       if (failure) { tx.abort(); return; }
       const state = stateRequest.result ? normalizeNavigation(stateRequest.result) : defaultNavigation(mapId);
@@ -173,7 +174,8 @@ export async function importNewCopy(
   let map: MapRecord | undefined;
   try {
     signal.throwIfAborted();
-    map = await create(new File([image], share.manifest.map.name, { type: image.type }), onProgress, signal);
+    map = await create(new File([image], share.manifest.map.name, { type: image.type }), onProgress, signal,
+      undefined, share.manifest.map.orientation ?? 1);
     signal.throwIfAborted();
     await cacheFingerprint(map.id, share.manifest.map.fingerprint);
     signal.throwIfAborted();

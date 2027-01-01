@@ -8,7 +8,7 @@ import {
 } from "../types";
 import { payloadStore } from "../storage/payloads";
 import { inMemory, saveMap } from "../storage/database";
-import { mapSize, readHeader } from "./headers";
+import { mapSize, readHeader, turnedSize } from "./headers";
 import { shrinkRows } from "./shrink";
 import { pyramid, tileCount } from "./pyramid";
 import { decodePNG, NativePNGRequired } from "./png";
@@ -30,13 +30,12 @@ onmessage = async (event: MessageEvent<{ file: File; record: MapRecord }>) => {
         t("Mega Maps needs a modern browser with worker canvas support (iOS 17+ recommended)."),
       );
     const header = await readHeader(file);
-    if (header.orientation !== 1)
-      throw new Error(
-        t("This JPEG has EXIF rotation. Export it with rotation applied to the pixels before importing."),
-      );
     // Too large an image becomes a smaller map; the original is kept as it is.
-    const size = mapSize(header.width, header.height),
-      shrunk = size.width !== header.width || size.height !== header.height;
+    const stored = mapSize(header.width, header.height),
+      shrunk = stored.width !== header.width || stored.height !== header.height;
+    // Rows are decoded and shrunk as stored, then turned while cut into tiles.
+    const size = turnedSize(stored, record.orientation),
+      full = turnedSize(header, record.orientation);
     const levels = pyramid(size.width, size.height),
       total = tileCount(levels);
     const store = payloadStore(record.backend);
@@ -83,7 +82,7 @@ onmessage = async (event: MessageEvent<{ file: File; record: MapRecord }>) => {
       },
     });
     const canvas = new OffscreenCanvas(1, 1);
-    const consume = shrinkRows(header, size, tileBand(size, canvas, measuredStore, record.id, progress));
+    const consume = shrinkRows(header, stored, tileBand(stored, canvas, measuredStore, record.id, progress, record.orientation));
     let decoder = header.format === "jpeg" ? DECODED : "PNG streaming scanlines";
     async function native() {
       if (header.width * header.height > NATIVE_PIXEL_LIMIT)
@@ -93,15 +92,16 @@ onmessage = async (event: MessageEvent<{ file: File; record: MapRecord }>) => {
             : t("WebP and interlaced PNG are limited to 16 megapixels in this version. For larger maps use JPEG or non-interlaced PNG."),
         );
       decoder = "size-limited native bitmap";
+      // The browser applies the EXIF orientation itself.
       const bitmap = await createImageBitmap(file);
       try {
-        if (bitmap.width !== header.width || bitmap.height !== header.height)
+        if (bitmap.width !== full.width || bitmap.height !== full.height)
           throw new Error(t("Image metadata does not match decoded dimensions."));
         const tiles = tileWriter(measuredStore, record.id, progress);
-        for (let y = 0; y < header.height; y += TILE_SIZE)
-          for (let x = 0; x < header.width; x += TILE_SIZE) {
-            canvas.width = Math.min(TILE_SIZE, header.width - x);
-            canvas.height = Math.min(TILE_SIZE, header.height - y);
+        for (let y = 0; y < full.height; y += TILE_SIZE)
+          for (let x = 0; x < full.width; x += TILE_SIZE) {
+            canvas.width = Math.min(TILE_SIZE, full.width - x);
+            canvas.height = Math.min(TILE_SIZE, full.height - y);
             canvas.getContext("2d")!.drawImage(bitmap, -x, -y);
             await tiles.write(canvas, tileKey(0, x / TILE_SIZE, y / TILE_SIZE));
           }
@@ -126,7 +126,7 @@ onmessage = async (event: MessageEvent<{ file: File; record: MapRecord }>) => {
     const ready: MapRecord = {
       ...record,
       ...size,
-      ...(shrunk ? { shrunkFrom: { width: header.width, height: header.height } } : {}),
+      ...(shrunk ? { shrunkFrom: full } : {}),
       levels,
       status: "ready",
       importMs: performance.now() - start,

@@ -1,6 +1,6 @@
 import { language, t } from "../i18n";
 import type { ImportProgress, MapRecord, WorkerReply } from "../types";
-import { mapSize, readHeader } from "./headers";
+import { mapSize, readHeader, turnedSize } from "./headers";
 import { chooseBackend, deleteStoredMap } from "../storage/payloads";
 import { saveMap } from "../storage/database";
 import { protectStorage } from "../storage/protection";
@@ -10,14 +10,17 @@ export async function importMap(
   signal: AbortSignal,
   /** Restored backups keep their map's identity, so restoring twice adds nothing. */
   id: string = crypto.randomUUID(),
+  /** Shares and backups give the turn their places were put on; otherwise the image's own. */
+  turn?: number,
 ) {
   if (signal.aborted) throw new DOMException(t("Import cancelled."), "AbortError");
   onProgress({ fraction: 0, message: t("Reading image metadata…") });
-  const header = await readHeader(file);
+  const header = await readHeader(file), orientation = turn ?? header.orientation;
   const record: MapRecord = {
     id,
     name: file.name,
-    ...mapSize(header.width, header.height),
+    ...turnedSize(mapSize(header.width, header.height), orientation),
+    ...(orientation === 1 ? {} : { orientation }),
     bytes: file.size,
     backend: await chooseBackend(),
     levels: [],

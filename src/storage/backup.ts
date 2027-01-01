@@ -28,6 +28,8 @@ export interface BackupMap {
   created: number;
   opened?: number;
   fingerprint?: string;
+  /** How the image was turned to make the map, like MapRecord's. */
+  orientation?: number;
   /** The example map stays the example on the device it is restored to. */
   example?: true;
   image: { type: string; bytes: number };
@@ -157,6 +159,7 @@ export async function createBackup(now = new Date()) {
       id: map.id, name: map.name, created: map.created,
       ...(map.opened ? { opened: map.opened } : {}),
       ...(map.fingerprint ? { fingerprint: map.fingerprint } : {}),
+      ...(map.orientation ? { orientation: map.orientation } : {}),
       ...(map.example ? { example: true as const } : {}),
       image: { type: `image/${(await readHeader(original)).format}`, bytes: original.size },
       navigation, ...(ocr ? { ocr } : {}),
@@ -195,6 +198,7 @@ function validateMap(value: unknown): BackupMap {
   if (!object(value) || typeof value.id !== "string" || !/^[\w-]{1,100}$/.test(value.id) ||
       !text(value.name, 1000) || !value.name.trim() || !integer(value.created) ||
       (value.opened !== undefined && !integer(value.opened)) ||
+      (value.orientation !== undefined && !integer(value.orientation, 2, 8)) ||
       (value.fingerprint !== undefined && !(typeof value.fingerprint === "string" && /^[a-f0-9]{64}$/.test(value.fingerprint))))
     invalid();
   const image = value.image;
@@ -217,6 +221,7 @@ function validateMap(value: unknown): BackupMap {
     id: value.id, name: value.name, created: value.created,
     ...(value.opened !== undefined ? { opened: value.opened } : {}),
     ...(value.fingerprint !== undefined ? { fingerprint: value.fingerprint as string } : {}),
+    ...(value.orientation !== undefined ? { orientation: value.orientation as number } : {}),
     ...(value.example === true ? { example: true as const } : {}),
     image: { type: String(image.type), bytes: image.bytes },
     navigation: normalizeNavigation({ ...(navigation as unknown as NavigationState), mapId: value.id }),
@@ -303,7 +308,7 @@ export async function restoreBackup(
         : progress.message,
     });
     try {
-      const map = await create(new File([files.image], entry.name, { type: entry.image.type }), step, signal, entry.id);
+      const map = await create(new File([files.image], entry.name, { type: entry.image.type }), step, signal, entry.id, entry.orientation ?? 1);
       // Many photos take a while to save once the tiles are done.
       step({ fraction: 0.99, message: t("Saving places and photos…") });
       await commitRestored(map, entry, files.photos).catch(async (error) => {
