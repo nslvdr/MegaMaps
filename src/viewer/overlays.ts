@@ -71,20 +71,6 @@ const FOUND_MS = motion.slow + 2 * motion.pulse + motion.fast;
 const MEASURE_COLOR = "#fff04d";
 /** The Trail control's neon, as --neon-trail in app.css. */
 const TRAIL_COLOR = "#ff2a2a";
-/** How far the beam reaches, and its half angle: a phone's compass is only good to
- * several degrees, so it stays wide. */
-const BEAM = 64, BEAM_SPREAD = Math.PI / 6;
-/** The beam that shows which way the phone points, drawn pointing up from the red dot. */
-function beam() {
-  const x = (BEAM * Math.sin(BEAM_SPREAD)).toFixed(1), y = (-BEAM * Math.cos(BEAM_SPREAD)).toFixed(1);
-  const fade = node("radialGradient", { id: "trail-beam", gradientUnits: "userSpaceOnUse", cx: "0", cy: "0", r: String(BEAM) });
-  fade.append(
-    node("stop", { offset: "0", "stop-color": TRAIL_COLOR, "stop-opacity": "0.85" }),
-    node("stop", { offset: "1", "stop-color": TRAIL_COLOR, "stop-opacity": "0" }),
-  );
-  const shape = node("path", { class: "trail-beam", d: `M0,0L-${x},${y}A${BEAM},${BEAM} 0 0 1 ${x},${y}Z`, fill: "url(#trail-beam)" });
-  return { fade, shape };
-}
 /** A chevron halfway along each segment long enough on screen, pointing from
  * its first point to its second. */
 export function arrows(points: Point[]) {
@@ -128,11 +114,6 @@ export class NavigationOverlay {
   private trip?: Point[];
   /** The mark of that trip being read about. */
   private tripMark?: Point;
-  private beam?: SVGPathElement;
-  /** Where the phone points, in radians clockwise from the map's top. */
-  private facing?: number;
-  /** How far the map was turned when last drawn. */
-  private rotation = 0;
   private state?: NavigationState;
   /** Places drawn so far: one missing from it was just added and pops in. */
   private placed?: Set<string>;
@@ -187,16 +168,6 @@ export class NavigationOverlay {
     this.trip = points;
     this.tripMark = mark;
     if (this.state) this.rebuild(this.state);
-  }
-  setFacing(direction?: number) {
-    this.facing = direction;
-    this.turnBeam();
-  }
-  private turnBeam() {
-    if (!this.beam) return;
-    this.beam.style.display = this.facing === undefined ? "none" : "";
-    if (this.facing !== undefined)
-      this.beam.setAttribute("transform", `rotate(${(((this.facing + this.rotation) * 180) / Math.PI).toFixed(1)})`);
   }
   // Search owns matching place labels, avoiding duplicate callouts at the same pin.
   setSearchMarkers(ids: string[]) {
@@ -386,13 +357,9 @@ export class NavigationOverlay {
     }
     // Where the user is, over everything else: the trail beneath it is only a record.
     const here = state.trail.at(-1);
-    this.beam = undefined;
     if (here) {
       const element = node("g", { class: "trail-here" });
-      const { fade, shape } = beam();
-      this.beam = shape;
-      this.turnBeam();
-      element.append(fade, shape, node("circle", { r: "18", class: "trail-pulse" }), node("circle", { r: "8", class: "trail-mark" }));
+      element.append(node("circle", { r: "18", class: "trail-pulse" }), node("circle", { r: "8", class: "trail-mark" }));
       this.svg.append(element);
       this.points.push({ element, point: here });
       // The pulse slows, then stops, as the position gets older.
@@ -443,11 +410,6 @@ export class NavigationOverlay {
       "viewBox",
       `0 0 ${viewport.width} ${viewport.height}`,
     );
-    const { rotation = 0 } = camera;
-    if (rotation !== this.rotation) {
-      this.rotation = rotation;
-      this.turnBeam();
-    }
     // A route's five paths share its points: casing, line and flow draw one
     // outline and both dot layers another, so each is built once per frame.
     let points: Point[] | undefined, screen: Point[] = [], line = "", dots = "";

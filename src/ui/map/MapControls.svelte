@@ -4,6 +4,7 @@
   import { icons } from "../icons";
   import Icon from "../kit/Icon.svelte";
   import { rotationModes, toastIcons, type ViewerControls } from "../viewer-controls.svelte";
+  import DirectionDial from "./DirectionDial.svelte";
   import Dock from "./Dock.svelte";
   import MapDialogs from "./MapDialogs.svelte";
   import PlaceCard from "./PlaceCard.svelte";
@@ -75,6 +76,7 @@
 
 <SearchBar {controls} />
 <ScaleChip {controls} />
+<DirectionDial {controls} />
 <Dock {controls} />
 <ToolCard {controls} />
 <Sheet {controls} />

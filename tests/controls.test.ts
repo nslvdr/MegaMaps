@@ -1880,7 +1880,7 @@ test("a map reopened in Compass mode asks for the compass again on the first tap
   assert.equal(asked, 1, "only the first tap asks");
 });
 
-test("the direction beam follows the compass whatever the rotation mode, from the map's own north", async (t) => {
+test("the direction dial follows the compass whatever the rotation mode, from the map's own north", async (t) => {
   let permission: PermissionState = "denied";
   Object.defineProperty(globalThis, "DeviceOrientationEvent", {
     value: { requestPermission: async () => permission },
@@ -1888,60 +1888,68 @@ test("the direction beam follows the compass whatever the rotation mode, from th
   });
   t.after(() => {
     delete (globalThis as { DeviceOrientationEvent?: unknown }).DeviceOrientationEvent;
-    localStorage.removeItem("megamaps:compass-beam");
+    localStorage.removeItem("megamaps:compass-dial");
   });
-  const map = mapRecord("beam");
+  const map = mapRecord("dial");
   const state = { ...defaultNavigation(map.id), northOffset: 20 };
-  const beams: (number | undefined)[] = [], orientations: (number | undefined)[] = [];
-  openMap(t, map, state, {
-    face(direction) { beams.push(direction === undefined ? undefined : Math.round((direction * 180) / Math.PI)); },
-    orient(rotation) { orientations.push(rotation); },
-  });
+  const orientations: (number | undefined)[] = [];
+  const controls = openMap(t, map, state, { orient(rotation) { orientations.push(rotation); } });
+  const turn = (id: string) => document.getElementById(id)?.getAttribute("transform");
   click("open-rotation");
-  heading(90);
-  assert.deepEqual(beams, [], "off until asked for");
+  assert.equal(gone("direction-dial"), true, "off until asked for");
   $("north-offset").scrollTop = 0; // A browser can't scroll it while it's hidden.
-  pick("compass-beam", true);
-  assert.equal($("north-field").hidden, false, "the beam needs the map's north too");
+  pick("compass-dial", true);
+  assert.equal($("north-field").hidden, false, "the dial needs the map's north too");
   assert.equal($("north-offset").scrollTop, (20 + 179) * 32, "its wheel opens on the saved degree");
   await settle();
-  assert.match(text("rotation-help"), /access is off.*turn the beam off and on/);
+  assert.match(text("rotation-help"), /access is off.*turn the dial off and on/);
+  assert.equal(turn("dial-north"), "rotate(20)");
+  assert.equal(turn("dial-needle"), undefined, "no needle without a compass");
   permission = "granted";
-  pick("compass-beam", false);
+  pick("compass-dial", false);
   assert.equal($("rotation-help").hidden, true);
-  pick("compass-beam", true);
+  pick("compass-dial", true);
   await settle();
   t.mock.timers.enable({ apis: ["setTimeout"] });
+  const tick = () => {
+    t.mock.timers.tick(100);
+    flushSync();
+  };
   const face = (degrees: number) => {
     heading(degrees);
-    t.mock.timers.tick(100);
+    tick();
   };
   face(90);
-  assert.deepEqual(beams, [110]);
+  assert.equal(turn("dial-needle"), "rotate(110)");
   face(92);
-  assert.deepEqual(beams, [110], "a small sway redraws nothing");
+  assert.equal(turn("dial-needle"), "rotate(110)", "a small sway moves nothing");
   heading(120);
   heading(350);
-  assert.deepEqual(beams, [110], "readings wait their turn");
-  t.mock.timers.tick(100);
-  assert.deepEqual(beams, [110, 10], "then the latest counts, past north");
+  assert.equal(turn("dial-needle"), "rotate(110)", "readings wait their turn");
+  tick();
+  assert.equal(turn("dial-needle"), "rotate(370)", "then the latest counts");
   assert.ok(orientations.every((rotation) => rotation === undefined), "a locked map stays put");
-  // In Compass mode the map turns as well, and leaving it keeps the beam.
+  // Turned by hand, the map takes its north and the needle with it.
+  state.view = { center: { x: 0, y: 0 }, scale: 1, rotation: Math.PI / 2 };
+  controls.options().onView();
+  flushSync();
+  assert.equal(turn("dial-north"), "rotate(110)");
+  assert.equal(turn("dial-needle"), "rotate(460)");
+  // In Compass mode the map turns as well, and leaving it keeps the dial.
   pick("compass-follow-auto");
   await settle();
   face(90);
-  assert.equal(beams.at(-1), 110);
   assert.equal(orientations.at(-1), (-110 * Math.PI) / 180);
   pick("rotation-locked");
   await settle();
   assert.equal(orientations.at(-1), undefined);
   face(45);
-  assert.equal(beams.at(-1), 65);
-  pick("compass-beam", false);
-  assert.equal(beams.at(-1), undefined);
-  const shown = beams.length;
-  face(200);
-  assert.equal(beams.length, shown);
+  assert.equal(turn("dial-needle"), "rotate(155)");
+  click("close-sheet");
+  click("direction-dial");
+  assert.equal(controls.openSheet, "rotation", "the dial opens its settings");
+  pick("compass-dial", false);
+  assert.equal(gone("direction-dial"), true);
   t.mock.timers.reset();
 });
 
