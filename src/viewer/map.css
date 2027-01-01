@@ -164,17 +164,8 @@
   animation: pulse var(--motion-pulse) ease-in-out var(--motion-slow) 2;
 }
 
-/* The trail: faint dashes through each point marked, and the last one, where
-   the user said they were, pulsing while it is recent. */
-.trail-line {
-  opacity: 0.3;
-}
-.trail-dot {
-  opacity: 0.4;
-}
-.trail-arrow {
-  opacity: 0.6;
-}
+/* The trail's last point, where the user said they were, pulsing while it is
+   recent. */
 .trail-mark {
   fill: var(--neon-trail);
   stroke: #000;

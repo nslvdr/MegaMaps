@@ -725,3 +725,24 @@ test("only a place just added pops in: opening the map and redrawing leave pins 
   assert.deepEqual(added(), [], "it pops in once");
   overlay.dispose();
 });
+
+test("the way walked shows in the trail's red over the routes, and under one being drawn", () => {
+  const { document } = parseHTML('<html><body><svg class="map-overlay"></svg></body></html>');
+  Object.defineProperty(globalThis, "document", { value: document, configurable: true });
+  const svg = document.querySelector<SVGSVGElement>("svg")!;
+  const state = defaultNavigation("walked");
+  const points = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }];
+  state.routes = [{ id: "r", name: "Loop", points, created: 1, draft: false }];
+  state.trail = points.slice(0, 2).map((point, time) => ({ ...point, time }));
+  const overlay = new NavigationOverlay(svg);
+  overlay.rebuild(state);
+  overlay.draw({ x: 0, y: 0, scale: 1 }, { width: 400, height: 400 });
+  const order = () => [...svg.children].map((group) => group.getAttribute("data-layer") ?? group.getAttribute("class"));
+  assert.ok(order().indexOf("trail") > order().indexOf("routes"), "what's walked covers the route");
+  assert.ok(order().indexOf("trail") < order().indexOf("places"), "pins stay on top");
+  const line = svg.querySelector('.trail path[stroke="#ff2a2a"]')!;
+  assert.equal(line.getAttribute("d"), "M0.0,0.0L100.0,0.0", "only the part walked is marked");
+  overlay.setEditing("r");
+  assert.ok(order().indexOf("trail") < order().indexOf("routes"), "a route being drawn keeps its handles on top");
+  overlay.dispose();
+});

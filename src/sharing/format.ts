@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { MAX_FILE_BYTES, MAX_PIXELS, MAX_SIDE } from "../types";
-import { mapSize, readHeader } from "../processing/headers";
+import { mapSize, readHeader, turnedSize } from "../processing/headers";
 import { readOcrIndex, type OcrIndex } from "../ocr/index";
 import { isDangerLevel, isWaterLevel, legacyMarkerKinds, markerKinds, normalizeMarkerKind, NORTH_MAX, NORTH_MIN, visitFromLastSeen, type MapMarker, type NavigationState, type PlaceChange, type PlaceLogEntry, type PlannedRoute } from "../viewer/navigation";
 
@@ -21,7 +21,8 @@ export type Calibration = Partial<Pick<NavigationState, "geo" | "metresPerPixel"
 export interface ShareManifest {
   format: "megamap";
   version: 6;
-  map: { name: string; width: number; height: number; fingerprint: string };
+  /** `orientation` is how the image was turned to make the map, like MapRecord's. */
+  map: { name: string; width: number; height: number; fingerprint: string; orientation?: number };
   image?: { name: string; type: string; bytes: number };
   markers: MapMarker[];
   routes: PlannedRoute[];
@@ -113,6 +114,7 @@ export function validateManifest(value: unknown): ShareManifest {
   if (!object(map) || !name(map.name, 1000) ||
       !integer(map.width, 1, MAX_SIDE) || !integer(map.height, 1, MAX_SIDE) ||
       map.width * map.height > MAX_PIXELS ||
+      (map.orientation !== undefined && !integer(map.orientation, 2, 8)) ||
       typeof map.fingerprint !== "string" || !/^[a-f0-9]{64}$/.test(map.fingerprint)) invalid();
   if (!Array.isArray(value.markers) || !Array.isArray(value.routes) ||
       value.markers.length + value.routes.length > MAX_ITEMS) invalid();
@@ -258,7 +260,8 @@ export function validateManifest(value: unknown): ShareManifest {
   if (!image && markers.length + routes.length === 0)
     throw new Error(t("Select at least one place or route, or include the map image."));
   return { format: "megamap", version: 6,
-    map: { name: map.name, width: map.width, height: map.height, fingerprint: map.fingerprint },
+    map: { name: map.name, width: map.width, height: map.height, fingerprint: map.fingerprint,
+      ...(map.orientation !== undefined ? { orientation: map.orientation } : {}) },
     ...(image ? { image } : {}), markers, routes, ...(photos.length ? { photos } : {}),
     ...(ocr ? { ocr: { bytes: ocr.bytes as number } } : {}),
     ...(north !== undefined ? { northOffset: north } : {}),
@@ -323,8 +326,8 @@ export async function readShare(file: Blob): Promise<SharedMap> {
 
 /** Verify the source image before placing annotations or creating a new map. */
 export async function verifyImage(image: Blob, manifest: ShareManifest, signal?: AbortSignal) {
-  const header = await readHeader(image), size = mapSize(header.width, header.height);
-  if (size.width !== manifest.map.width || size.height !== manifest.map.height || header.orientation !== 1)
+  const header = await readHeader(image), size = turnedSize(mapSize(header.width, header.height), manifest.map.orientation);
+  if (size.width !== manifest.map.width || size.height !== manifest.map.height)
     throw new Error(t("The map image dimensions or orientation do not match this share."));
   if (await fingerprint(image, signal) !== manifest.map.fingerprint)
     throw new Error(t("The map image does not match this share. Choose the exact original image."));

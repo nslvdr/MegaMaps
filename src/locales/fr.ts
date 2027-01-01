@@ -590,7 +590,6 @@ export const fr = {
   "The updated app is not ready for offline use. Try again while online.": "L’app mise à jour n’est pas prête pour le hors-ligne. Réessayez en ligne.",
   "There’s no undo, and you haven’t saved a backup. Save one first if you might want these maps again.": "Action irréversible, et vous n’avez aucune sauvegarde. Faites-en une d’abord si vous pourriez vouloir ces cartes plus tard.",
   "There’s no undo. Your last backup is from {date}: anything added or changed since is lost.": "Action irréversible. Votre dernière sauvegarde date du {date} : tout ce qui a été ajouté ou modifié depuis sera perdu.",
-  "This JPEG has EXIF rotation. Export it with rotation applied to the pixels before importing.": "Ce JPEG a une rotation EXIF. Exportez-le avec la rotation appliquée aux pixels avant de l’importer.",
   "This MegaMaps file contains invalid map or annotation data.": "Ce fichier MegaMaps contient des données de carte ou d’annotations invalides.",
   "This MegaMaps file is incomplete or contains unexpected data.": "Ce fichier MegaMaps est incomplet ou contient des données inattendues.",
   "This MegaMaps file is truncated or too large.": "Ce fichier MegaMaps est tronqué ou trop volumineux.",
