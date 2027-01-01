@@ -1880,6 +1880,34 @@ test("a map reopened in Compass mode asks for the compass again on the first tap
   assert.equal(asked, 1, "only the first tap asks");
 });
 
+test("View shows or hides places by type, and adding a place of a hidden type brings it back", async (t) => {
+  const map = mapRecord("kinds");
+  await saveMap(map);
+  const place = (id: string, kind: "entrance" | "graffiti") =>
+    ({ id, kind, label: id, description: "", point: { x: 10, y: 10 }, created: 1 });
+  const state = { ...defaultNavigation(map.id), markers: [place("way in", "entrance"), place("cat", "graffiti"), place("dog", "graffiti")] };
+  let rebuilds = 0;
+  const controls = openMap(t, map, state, { updateNavigation() { rebuilds++; }, restyle() {} });
+  assert.equal(document.getElementById("kind-shaft"), null, "only types saved on this map are offered");
+  assert.equal(text("layer-places-hint"), "3 places");
+  pick("kind-graffiti", false);
+  assert.deepEqual(state.hiddenKinds, ["graffiti"]);
+  assert.equal(text("layer-places-hint"), "1 of 3");
+  assert.equal(rebuilds, 0, "a type toggles without rebuilding the map's places");
+  await controls.flush();
+  assert.deepEqual((await loadNavigation(map.id)).hiddenKinds, ["graffiti"], "the choice is kept with the map");
+  pick("layer-places", false);
+  assert.equal($<HTMLInputElement>("kind-entrance").disabled, true, "types wait while every place is hidden");
+  pick("layer-places", true);
+
+  controls.options().onHold!({ x: 20, y: 20 }, { x: 200, y: 300 })!.end({ x: 180, y: 240 });
+  controls.formKind = "graffiti";
+  controls.saveCard();
+  flushSync();
+  assert.equal(state.markers.length, 4);
+  assert.deepEqual(state.hiddenKinds, []);
+});
+
 test("dark map, brightness, layers and the streets' look restyle the map without rebuilding its places", async (t) => {
   const map = mapRecord("restyle");
   const state = { ...defaultNavigation(map.id), geo: { x: 0.5, y: 0.34, scale: 1e-7, rotation: 0 }, streets: true };

@@ -154,6 +154,7 @@
 }
 .map-overlay.hide-routes [data-layer="routes"],
 .map-overlay.hide-places [data-layer="places"],
+.map-overlay .kind-hidden,
 .map-overlay.hide-labels .overlay-label {
   display: none;
 }

@@ -1430,6 +1430,8 @@ export class ViewerControls {
       this.state.markers = this.state.markers.map((m) => m === existing ? marker : m);
       track("place_edited", { kind: marker.kind, fields: changes.map((change) => change.field).join(",") });
     }
+    // A place just added or given a hidden kind would vanish on saving, so its kind shows again.
+    if (existing?.kind !== kind) this.state.hiddenKinds = this.state.hiddenKinds.filter((hidden) => hidden !== kind);
     const returnToDetails = this.viewingMarker === marker.id && !this.moveAfterSave;
     if (!returnToDetails) this.close("marker-dialog");
     if (!unchanged) this.changed();
@@ -1480,6 +1482,12 @@ export class ViewerControls {
   }
   setLayer(layer: keyof NavigationState["layers"], on: boolean) {
     this.state.layers[layer] = on;
+    this.changed(true);
+  }
+  /** Shows or hides one kind of place on the map. */
+  setKind(kind: Kind, on: boolean) {
+    this.state.hiddenKinds = this.state.hiddenKinds.filter((hidden) => hidden !== kind);
+    if (!on) this.state.hiddenKinds.push(kind);
     this.changed(true);
   }
   setBrightness(level: number) {
@@ -2020,7 +2028,7 @@ export class ViewerControls {
     ];
   }
   /** Each kind of place saved here, in the picker's order. */
-  private savedKinds() {
+  savedKinds() {
     const kinds = new Set(this.state.markers.map((marker) => marker.kind));
     return (Object.keys(markerKinds) as Kind[]).filter((kind) => kinds.has(kind));
   }
