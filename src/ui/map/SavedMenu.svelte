@@ -10,8 +10,10 @@
   // outside its scrolling content, kept inside the panel's edges.
   let { controls }: { controls: ViewerControls } = $props();
   const WIDTH = 256;
-  const row = `relative flex min-h-46 w-full items-center gap-12 rounded-sm bg-transparent px-12 py-8 text-left text-body font-semibold
+  const row = `relative flex min-h-46 w-full items-center gap-12 rounded-sm bg-transparent px-12 py-4 text-left text-body font-semibold
     enabled:hover:bg-fill-strong enabled:active:bg-fill-strong`;
+  // Pins are as big as on the map; other icons sit centred in the same width.
+  const symbol = "mx-4 size-24 shrink-0 text-muted [&.place-icon]:mx-0 [&.place-icon]:size-32";
   let menu: HTMLElement;
   const open = $derived(!!controls.menu && controls.rowMenu === controls.menu);
   const groups = $derived((controls.tick, controls.placeOrder, controls.routeOrder, controls.menu ? controls.menuGroups() : []));
@@ -27,9 +29,10 @@
     if (!anchor || !sheet || !origin) return;
     const panel = sheet.getBoundingClientRect(), button = anchor.getBoundingClientRect();
     // View is short, so its checklist runs on below it, clear of the home bar,
-    // and beside the Places tile, whose count stays in sight.
+    // and beside the Places tile, whose count stays in sight. It never rises over
+    // the panel's title and Close: with too many kinds to fit, it scrolls.
     const kinds = controls.menu === "places-kinds";
-    const bounds = kinds ? { left: panel.left, right: panel.right, top: panel.top, bottom: Math.max(panel.bottom, origin.bottom - 26) } : panel;
+    const bounds = kinds ? { left: panel.left, right: panel.right, top: button.bottom - 4, bottom: Math.max(panel.bottom, origin.bottom - 26) } : panel;
     menu.style.width = `${Math.max(0, Math.min(WIDTH, panel.width - 16))}px`;
     const position = popoverPosition(kinds ? { left: button.left, right: panel.right - 20, top: button.top, bottom: button.bottom } : button, bounds, { width: WIDTH, height: menu.scrollHeight + 2 });
     menu.style.left = `${position.left - origin.left}px`;
@@ -46,7 +49,7 @@
     <div class="mb-8 border-b border-line pb-8">
       <button type="button" id="kinds-reset" role="menuitem" disabled={groups.every((group) => group.items.every((item) => item.checked))}
         onclick={() => controls.showAllKinds()} class={row}>
-        <Icon svg={icons.reset} class="mx-2 size-20 shrink-0 text-muted" /><span>{t("Show all types")}</span>
+        <Icon svg={icons.reset} class={symbol} /><span>{t("Show all types")}</span>
       </button>
     </div>
   {/if}
@@ -56,7 +59,7 @@
     {/if}
     {#each group.items as item (item.label)}
       <button type="button" role={item.role} aria-checked={item.checked} onclick={item.action} class={row}>
-        <Icon svg={item.icon} class="size-20 shrink-0 text-muted [&.place-icon]:size-24" /><span>{item.label}</span>
+        <Icon svg={item.icon} class={symbol} /><span>{item.label}</span>
         <Icon svg={icons.check} class={["ml-auto size-20 text-neon-saved", !item.checked && "invisible"].filter(Boolean).join(" ")} />
       </button>
     {/each}
