@@ -2,6 +2,7 @@
   import { t } from "../../i18n";
   import { plural } from "../format";
   import { icons } from "../icons";
+  import FilterButton from "../kit/FilterButton.svelte";
   import Icon from "../kit/Icon.svelte";
   import Switch from "../kit/Switch.svelte";
   import BrightnessTile from "./BrightnessTile.svelte";
@@ -67,14 +68,9 @@
           <span class={tileText}><strong class={view.layers[layer] ? "text-text" : "text-muted"}>{layers[layer].label}</strong>
             <small id="{layers[layer].id}-hint">{hint(layer)}</small></span>
         </label>
-        <!-- As in Saved: a 44px target around a small ring, lit while some kinds are hidden. -->
         {#if layer === "places" && view.filter}
-          {@const open = controls.rowMenu === "places-kinds"}
-          <button type="button" id="places-kinds" data-menu aria-label={t("Place types")} aria-haspopup="menu" aria-expanded={open}
-            aria-controls={open ? "saved-section-menu" : undefined} onclick={() => controls.toggleMenu("places-kinds")}
-            class="absolute top-4 right-4 grid size-44 place-items-center rounded-full bg-transparent p-0"
-            ><Icon svg={icons.filter} class={["size-28 rounded-full p-6", open || view.counts.shown < view.counts.places
-              ? "text-k tint-k/14 inset-ring inset-ring-k/45" : "bg-black text-muted inset-ring inset-ring-line"].join(" ")} /></button>
+          <FilterButton id="places-kinds" label={t("Place types")} open={controls.rowMenu === "places-kinds"} active={view.counts.shown < view.counts.places}
+            onclick={() => controls.toggleMenu("places-kinds")} class="absolute top-4 right-4" />
         {/if}
       </div>
     {/each}
