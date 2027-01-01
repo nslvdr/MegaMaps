@@ -1491,6 +1491,11 @@ export class ViewerControls {
     if (!on) this.state.hiddenKinds.push(kind);
     this.changed(true);
   }
+  /** Back to every kind of place on the map. */
+  showAllKinds() {
+    this.state.hiddenKinds = [];
+    this.changed(true);
+  }
   setBrightness(level: number) {
     this.state.dimming = level;
     this.changed(true);

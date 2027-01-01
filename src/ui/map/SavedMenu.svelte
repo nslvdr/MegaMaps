@@ -10,6 +10,8 @@
   // outside its scrolling content, kept inside the panel's edges.
   let { controls }: { controls: ViewerControls } = $props();
   const WIDTH = 256;
+  const row = `relative flex min-h-46 w-full items-center gap-12 rounded-sm bg-transparent px-12 py-8 text-left text-body font-semibold
+    enabled:hover:bg-fill-strong enabled:active:bg-fill-strong`;
   let menu: HTMLElement;
   const open = $derived(!!controls.menu && controls.rowMenu === controls.menu);
   const groups = $derived((controls.tick, controls.placeOrder, controls.routeOrder, controls.menu ? controls.menuGroups() : []));
@@ -37,16 +39,23 @@
 </script>
 
 <div bind:this={menu} id="saved-section-menu" role="menu" aria-label={label} data-menu hidden={!open}
-  class="motion absolute z-5 w-216 origin-top-right overflow-y-auto overscroll-contain rounded-md border border-glass-line bg-panel p-8 shadow-popover
+  class="motion absolute z-5 w-216 origin-top-right overflow-y-auto overscroll-contain rounded-md border border-glass-line bg-bg p-8 shadow-popover
     [--enter-from:scale(0.92)]">
+  {#if controls.menu === "places-kinds"}
+    <!-- Greyed rather than gone while every kind shows, so the list doesn't jump. -->
+    <div class="mb-8 border-b border-line pb-8">
+      <button type="button" id="kinds-reset" role="menuitem" disabled={groups.every((group) => group.items.every((item) => item.checked))}
+        onclick={() => controls.showAllKinds()} class={row}>
+        <Icon svg={icons.reset} class="mx-2 size-20 shrink-0 text-muted" /><span>{t("Show all types")}</span>
+      </button>
+    </div>
+  {/if}
   {#each groups as group, index (group.label)}
     {#if group.label}
       <div class={["px-12 py-4 text-small font-semibold text-muted", index > 0 && "mt-8 border-t border-line pt-12"]}>{group.label}</div>
     {/if}
     {#each group.items as item (item.label)}
-      <button type="button" role={item.role} aria-checked={item.checked} onclick={item.action}
-        class="relative flex min-h-46 w-full items-center gap-12 rounded-sm bg-transparent px-12 py-8 text-left text-body font-semibold
-          hover:bg-fill-strong enabled:active:bg-fill-strong">
+      <button type="button" role={item.role} aria-checked={item.checked} onclick={item.action} class={row}>
         <Icon svg={item.icon} class="size-20 shrink-0 text-muted [&.place-icon]:size-24" /><span>{item.label}</span>
         <Icon svg={icons.check} class={["ml-auto size-20 text-neon-saved", !item.checked && "invisible"].filter(Boolean).join(" ")} />
       </button>

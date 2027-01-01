@@ -1888,11 +1888,12 @@ test("View shows or hides places by type, and adding a place of a hidden type br
   const state = { ...defaultNavigation(map.id), markers: [place("way in", "entrance"), place("cat", "graffiti"), place("dog", "graffiti")] };
   let rebuilds = 0;
   const controls = openMap(t, map, state, { updateNavigation() { rebuilds++; }, restyle() {} });
-  const kinds = () => [...$("saved-section-menu").querySelectorAll("button")];
+  const kinds = () => [...$("saved-section-menu").querySelectorAll("button[role=menuitemcheckbox]")] as HTMLButtonElement[];
   const ticked = () => kinds().filter((kind) => kind.getAttribute("aria-checked") === "true").map((kind) => kind.textContent!.trim());
   assert.equal(text("layer-places-hint"), "3 places");
   controls.toggleSheet("display");
   click("places-kinds");
+  assert.equal($<HTMLButtonElement>("kinds-reset").disabled, true, "nothing to reset while every type shows");
   assert.deepEqual(ticked(), ["Entrance", "Graffiti"], "only types saved on this map are offered");
   kinds()[1]!.click();
   flushSync();
@@ -1901,6 +1902,11 @@ test("View shows or hides places by type, and adding a place of a hidden type br
   assert.equal($("saved-section-menu").hidden, false, "several types can be picked in a row");
   assert.equal($<HTMLInputElement>("layer-places").checked, true, "the filter leaves the Places switch alone");
   assert.equal(text("layer-places-hint"), "1 of 3");
+  click("kinds-reset");
+  assert.deepEqual(state.hiddenKinds, []);
+  assert.deepEqual(ticked(), ["Entrance", "Graffiti"], "one tap brings every type back");
+  kinds()[1]!.click();
+  flushSync();
   assert.equal(rebuilds, 0, "a type toggles without rebuilding the map's places");
   await controls.flush();
   assert.deepEqual((await loadNavigation(map.id)).hiddenKinds, ["graffiti"], "the choice is kept with the map");

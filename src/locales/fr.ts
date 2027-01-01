@@ -535,6 +535,7 @@ export const fr = {
   "Share {name}": "Partager {name}",
   "Shared by {name}": "Partagé par {name}",
   "Shared file": "Fichier partagé",
+  "Show all types": "Afficher tous les types",
   "Show labels within": "Afficher les étiquettes sous",
   "Show on map": "Voir sur la carte",
   "Some application files are missing. Reopen online to prepare the app, then check again.": "Des fichiers de l’app manquent. Rouvrez-la en ligne pour la préparer, puis vérifiez à nouveau.",
