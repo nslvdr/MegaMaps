@@ -36,7 +36,7 @@
 
 {#snippet how()}
   <p class="m-0 text-body leading-normal text-muted">{t("There’s no GPS underground, so you mark your way as you walk. The map then shows where you are and where you’ve been.")}</p>
-  <!-- The trail's own dashes run behind the steps' opaque circles. -->
+  <!-- Dashes run behind the steps' opaque circles. -->
   <ol class="relative mt-8 mb-0 list-none p-0 before:absolute before:inset-y-29 before:left-15 before:border-l-2 before:border-dashed before:border-c/45">
     {#each steps as step (step.label)}
       <Row tag="li" class="px-0!" icon={step.icon} {tone} label={step.label} hint={step.hint} />
