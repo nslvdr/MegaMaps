@@ -310,17 +310,15 @@ export class NavigationOverlay {
         icon.setAttribute("stroke-width", "3.6");
       }
     }
-    // The way walked so far, over the routes: following one, what's done turns
-    // red and what's left keeps its colour. A route being drawn keeps its handles on top.
+    // The way walked so far, over the routes: following one, what's done wears
+    // red dashes and what's left doesn't. A route being drawn keeps its handles on top.
     const trail = node("g", { class: "trail" });
     if (this.editing) routes.before(trail);
     else this.svg.append(trail);
-    path(trail, state.trail, { stroke: CASING, "stroke-width": "6.5" });
-    path(trail, state.trail, { stroke: TRAIL_COLOR, "stroke-width": "3" });
-    path(trail, state.trail, { stroke: CASING, "stroke-width": "9" }, "dots");
+    path(trail, state.trail, { stroke: CASING, "stroke-width": "5", "stroke-dasharray": "5 8" });
+    path(trail, state.trail, { stroke: TRAIL_COLOR, "stroke-width": "3", "stroke-dasharray": "5 8" });
     path(trail, state.trail, { stroke: TRAIL_COLOR, "stroke-width": "6" }, "dots");
     // Which way the user went, to find the way back.
-    path(trail, state.trail, { stroke: CASING, "stroke-width": "5" }, "arrows");
     path(trail, state.trail, { stroke: "#fff", "stroke-width": "2" }, "arrows");
     const placeBody = (body: SVGGElement, kind: MapMarker["kind"], levels?: Pick<MapMarker, "water" | "danger">) => {
       pinIcon(body, placeIcon(kind, levels), PLACE_PIN.size, PLACE_PIN.tip);

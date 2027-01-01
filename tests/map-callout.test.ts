@@ -720,7 +720,7 @@ test("the way walked shows in the trail's red over the routes, and under one bei
   assert.ok(order().indexOf("trail") > order().indexOf("routes"), "what's walked covers the route");
   assert.ok(order().indexOf("trail") < order().indexOf("places"), "pins stay on top");
   const line = svg.querySelector('.trail path[stroke="#ff2a2a"]')!;
-  assert.equal(line.getAttribute("d"), "M0.0,0.0L100.0,0.0", "only the part walked turns red");
+  assert.equal(line.getAttribute("d"), "M0.0,0.0L100.0,0.0", "only the part walked is marked");
   overlay.setEditing("r");
   assert.ok(order().indexOf("trail") < order().indexOf("routes"), "a route being drawn keeps its handles on top");
   overlay.dispose();
