@@ -7,6 +7,12 @@
 
 @source not "../tests";
 
+/* A phone held sideways: too short to stack things, wide enough to put them
+   side by side. The width keeps out a phone whose keyboard is up. */
+@custom-variant short (@media (max-height: 520px) and (min-width: 560px));
+/* The narrowest phones, where a few rows take an extra line. */
+@custom-variant narrow (@media (max-width: 350px));
+
 :root {
   --bg: #000;
   --line: #ffffff14;
@@ -108,6 +114,8 @@
   --animate-spin: spin 1s linear infinite;
   --animate-sweep: sweep 1.3s ease-in-out infinite;
   --animate-enter: enter var(--motion-base) var(--ease-out);
+  /* A title too long for its line, read to its end and back, twice. */
+  --animate-slide: slide var(--slide-time) ease-in-out 2;
   /* The install demo's ring, tapping whatever the current step touches. */
   --animate-tap: tap 1.4s 0.5s var(--ease-out) infinite;
 }
@@ -516,6 +524,17 @@ label[data-typing] small {
 @keyframes pulse {
   50% {
     opacity: 0.3;
+  }
+}
+@keyframes slide {
+  0%,
+  20%,
+  100% {
+    transform: none;
+  }
+  50%,
+  75% {
+    transform: translateX(calc(-1 * var(--slide)));
   }
 }
 @keyframes spin {

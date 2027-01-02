@@ -64,9 +64,9 @@
       {@render choice(choices[3])}
       <div id="speed-field" hidden={view.mode !== "compass" || view.follow !== "auto"} class="px-12 pb-12">
         <div role="radiogroup" aria-label={t("Speed")} aria-describedby="speed-help"
-          class={segments}>
+          class={[segments, "narrow:rounded-md"]}>
           {#each speeds as [speed, label, icon] (speed)}
-            <label class={segment}>
+            <label class={[segment, "narrow:flex-col narrow:gap-2 narrow:rounded-sm narrow:py-6"]}>
               <input type="radio" name="compass-speed" id="compass-speed-{speed}" checked={view.speed === speed}
                 onchange={() => controls.pickSpeed(speed)} class={fill} /><Icon svg={icon} class="size-18 flex-none" /><span>{label}</span>
             </label>
@@ -89,7 +89,7 @@
           >{t("A cone from the red dot shows where the phone points, after each mark.")}</small></span>
       </div>
       <div class="px-12 pb-12">
-        <div role="radiogroup" aria-labelledby="beam-label" aria-describedby="beam-help" class={segments}>
+        <div role="radiogroup" aria-labelledby="beam-label" aria-describedby="beam-help" class={[segments, "auto-cols-auto!"]}>
           {#each beams as [time, label] (time)}
             <label class={segment}>
               <input type="radio" name="beam" id="beam-{time}" checked={view.beam === time} onchange={() => controls.setBeam(time)} class={fill} /><span>{label}</span>

@@ -188,7 +188,8 @@
   </div>
   <p id="receive-error" class="text-danger" role="alert" hidden={!failure}>{failure}</p>
   <Actions>
-    <Button id="receive-import" variant={replace ? "danger" : "primary"} icon={action.icon} label={action.label}
+    <!-- A long map name is cut here only: it reads in full above. -->
+    <Button id="receive-import" class="min-w-0 max-w-full [&>span]:truncate" variant={replace ? "danger" : "primary"} icon={action.icon} label={action.label}
       disabled={!canImport} onclick={() => void submit()} />
   </Actions>
 </dialog>

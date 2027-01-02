@@ -25,11 +25,11 @@
   <DialogHeader id="kind-title" title={t("Icon and type")} icon={icons.pin} close={{ id: "kind-close", onclick: () => close("kind-dialog") }} />
   <div role="radiogroup" aria-labelledby="kind-title" class="grid grid-cols-3 gap-4">
     {#each kinds as [kind, { label }] (kind)}
-      <label class="relative grid min-w-0 cursor-pointer place-items-center gap-4 rounded-sm border-[1.5px] border-transparent px-4 py-8 text-center
-        text-small text-text transition-colors duration-fast has-checked:border-c has-checked:bg-c/12 has-checked:[&>svg]:scale-108">
+      <label class="relative grid min-w-0 cursor-pointer place-items-center gap-4 rounded-sm border-[1.5px] border-transparent px-0 py-8 text-center
+        text-small leading-tight text-text transition-colors duration-fast has-checked:border-c has-checked:bg-c/12 has-checked:[&>svg]:scale-108">
         <input type="radio" name="marker-kind" value={kind} checked={controls.formKind === kind} onclick={() => controls.pickKind(kind)}
           class="pointer-events-none absolute opacity-0" />
-        <Icon svg={placeIcon(kind)} class="size-36 transition-transform duration-fast ease-out" /><span class="max-w-full truncate">{label}</span>
+        <Icon svg={placeIcon(kind)} class="size-36 transition-transform duration-fast ease-out" /><span class="max-w-full tracking-[-0.01em] text-balance">{label}</span>
       </label>
     {/each}
   </div>

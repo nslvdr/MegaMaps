@@ -79,6 +79,7 @@ test("footer reports offline use and connection separately and stamps the loaded
     $("offline-availability").dataset.state,
     $("offline-availability").textContent,
   ];
+  assert.equal($("internet-status").textContent!.trim(), "", "only a loader shows until the first check ends");
   await refresh();
   assert.deepEqual(read(), ["idle", "Offline", "available", "Offline ready"]);
   assert.equal($("app-updated-at").textContent, "08/10 07:05");

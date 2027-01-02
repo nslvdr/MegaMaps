@@ -70,6 +70,17 @@
   let version = 0;
   let restoreInput: HTMLInputElement, restoreDialog: HTMLDialogElement, eraseDialog: HTMLDialogElement;
 
+  // A choice's name that would wrap beside its value takes the whole line instead,
+  // measured each time a page shows or the screen turns.
+  let width = $state(0);
+  $effect(() => {
+    void width;
+    for (const row of document.querySelectorAll(`#settings-${shown} label:has(select)`)) {
+      row.removeAttribute("data-stacked");
+      row.toggleAttribute("data-stacked", row.querySelector("[data-label]")!.getClientRects().length > 1);
+    }
+  });
+
   /** Shows Settings with fresh values. */
   export function open() {
     shown = "settings";
@@ -337,6 +348,8 @@
   export const DEBUG_HOLD = 1500;
 </script>
 
+<svelte:window bind:innerWidth={width} />
+
 <!-- The nickname's first letter in place of the user icon. -->
 {#snippet initial()}
   <span aria-hidden="true" class="grid size-32 shrink-0 place-items-center rounded-full border border-neon-add/40 tint-neon-add/16 font-bold text-neon-add">
@@ -351,9 +364,10 @@
 {#snippet select({ key, icon, label, hint, options }: Choice)}
   <!-- A choice reads as its plain value at the row's end and opens the system picker. -->
   <Row tag="label" {icon} {label} {hint}>
-    <span class="relative shrink-0 text-muted">
+    <span class={["relative shrink-0 text-muted", !hint && "group-data-stacked/row:col-span-2"]}>
       <select name={key} onchange={(event) => choose(key, event.currentTarget.value as Preferences[typeof key])}
-        class="min-h-44 cursor-pointer appearance-none border-0 bg-transparent pr-24 pl-8 text-right text-body text-muted">
+        class={["min-h-44 cursor-pointer appearance-none border-0 bg-transparent pr-24 pl-8 text-right text-body text-muted group-data-stacked/row:min-h-26",
+          !hint && "group-data-stacked/row:w-full group-data-stacked/row:pl-0 group-data-stacked/row:text-left"]}>
         {#each options as [value, option] (value)}<option {value} selected={value === preference(key)}>{option}</option>{/each}
       </select>
       <Icon svg={icons.chevronDown} class="pointer-events-none absolute top-1/2 right-0 size-16 -translate-y-1/2" />
@@ -366,8 +380,8 @@
   {#if activity !== null}<Activity {activity} />{/if}
   <!-- Who uses this device: the nickname from General and when they started. Only read here. -->
   <Rows>
-    <Row tag="div" id="settings-user" label={name || t("No nickname")} value={joined ? t("Since {date}", { date: day(joined) }) : ""}
-      valueId="settings-user-joined" icon={icons.user} tone="var(--neon-add)" leading={name ? initial : undefined} />
+    <Row tag="div" id="settings-user" label={name || t("No nickname")} hint={joined ? t("Since {date}", { date: day(joined) }) : ""}
+      hintId="settings-user-joined" class="[&_[data-label]]:block [&_[data-label]]:truncate" icon={icons.user} tone="var(--neon-add)" leading={name ? initial : undefined} />
   </Rows>
 
   <Rows>

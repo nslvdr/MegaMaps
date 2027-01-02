@@ -45,30 +45,30 @@
 
 <section id="settings-activity" aria-labelledby="settings-activity-title" aria-busy={loading}
   class="mt-16 rounded-md border border-line bg-[radial-gradient(140%_70%_at_0%_0%,rgb(255_42_42/0.07),transparent_60%)] p-16">
-  <div class="flex items-baseline justify-between gap-12">
+  <div>
     <h2 id="settings-activity-title" class="m-0 text-heading font-bold tracking-tight">{t("Activity")}</h2>
-    <span id="settings-activity-days" class="text-small text-muted">{t("Past year")} · {#if loading}{@render blank("72px")}{:else}{t("{days} on site", { days: plural(activity.daysOut, "day") })}{/if}</span>
+    <span id="settings-activity-days" class="mt-2 block text-small text-muted">{t("Past year")} · {#if loading}{@render blank("72px")}{:else}{t("{days} on site", { days: plural(activity.daysOut, "day") })}{/if}</span>
   </div>
 
   <!-- Columns of weeks, Monday on top; days still to come stay blank. -->
-  <div class="mt-14 grid grid-flow-col grid-cols-[repeat(52,1fr)] grid-rows-[repeat(7,auto)] gap-2" aria-hidden="true">
+  <div class="mt-14 grid grid-flow-col grid-cols-[repeat(52,minmax(0,1fr))] grid-rows-[repeat(7,auto)] gap-2" aria-hidden="true">
     {#each activity.days as minutes, day (day)}
       <span class={["aspect-square rounded-[2px]", day <= activity.today && "bg-white/6"]}
         style:background={minutes ? "var(--neon-trail)" : undefined} style:opacity={minutes ? dayLevel(minutes) : undefined}
         style:box-shadow={minutes ? "0 0 6px var(--neon-trail)" : undefined}></span>
     {/each}
   </div>
-  <div class="mt-8 grid grid-cols-[repeat(52,1fr)] text-small text-muted" aria-hidden="true">
+  <div class="mt-8 grid grid-cols-[repeat(52,minmax(0,1fr))] text-small text-muted" aria-hidden="true">
     {#each months as { week, label } (week)}<span class="whitespace-nowrap" style:grid-column-start={week + 1}>{label}</span>{/each}
   </div>
 
   {#if records.length}
-    <div class="mt-14 grid grid-cols-3 gap-8">
+    <div class="mt-14 divide-y divide-line rounded-sm border border-line px-12">
       {#each records as record (record.id)}
-        <div id="settings-activity-{record.id}" class="min-w-0 rounded-sm border border-line p-10">
-          <span class="flex items-center gap-6 text-small text-muted"><span class="flex shrink-0" style:color={record.tone}><Icon svg={record.icon} class="size-14" /></span>{record.label}</span>
-          <b class="mt-4 block truncate font-semibold">{#if record.value === undefined}{@render blank("80%")}{:else}{record.value}{/if}</b>
-          <small class="block truncate text-small text-muted">{#if record.note === undefined}{@render blank("50%")}{:else}{record.note}{/if}</small>
+        <div id="settings-activity-{record.id}" class="flex items-center gap-8 py-8">
+          <span class="flex flex-auto items-center gap-6 text-small text-muted"><span class="flex shrink-0" style:color={record.tone}><Icon svg={record.icon} class="size-14" /></span>{record.label}</span>
+          <b class="min-w-0 truncate font-semibold">{#if record.value === undefined}{@render blank("64px")}{:else}{record.value}{/if}</b>
+          <small class="flex-none text-muted">{#if record.note === undefined}{@render blank("48px")}{:else}{record.note}{/if}</small>
         </div>
       {/each}
     </div>
@@ -76,11 +76,12 @@
     <p class="mt-14 mb-0 text-small leading-roomy text-muted">{t("Start a trip on a map, and your time on site fills this in.")}</p>
   {/if}
 
-  <dl class="m-0 mt-16 grid grid-cols-4 border-t border-line pt-14">
+  <!-- Two by two, each name at its cell's left and its number at the right. -->
+  <dl class="m-0 mt-16 grid grid-cols-[auto_auto] gap-y-12 border-t border-line pt-14">
     {#each totals as total (total.id)}
-      <div class="flex min-w-0 flex-col gap-2 pl-10 not-first:border-l not-first:border-line">
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-8 odd:pr-12 even:border-l even:border-line even:pl-12">
         <dt class="flex items-center gap-6 text-small text-muted"><span class="flex shrink-0" style:color={total.tone}><Icon svg={total.icon} class="size-14" /></span>{total.label}</dt>
-        <dd id="settings-activity-{total.id}" class="m-0 truncate font-semibold tabular-nums">{#if total.value === undefined}{@render blank("60%")}{:else}{total.value}{/if}</dd>
+        <dd id="settings-activity-{total.id}" class="m-0 ml-auto font-semibold whitespace-nowrap tabular-nums">{#if total.value === undefined}{@render blank("32px")}{:else}{total.value}{/if}</dd>
       </div>
     {/each}
   </dl>

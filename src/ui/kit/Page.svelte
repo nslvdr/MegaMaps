@@ -18,7 +18,7 @@
       <button type="button" id="{id}-back" aria-label={t("Back")} title={t("Back")} onclick={back}
         class="grid size-44 flex-none place-items-center rounded-full border border-neon-view/40 bg-black text-neon-view
           enabled:active:tint-neon-view/18 [&>svg]:size-22"><Icon svg={icons.arrow} /></button>
-      <h1 id="{id}-title" class="m-0 text-heading font-bold tracking-tighter">{title}</h1>
+      <h1 id="{id}-title" class="m-0 text-heading font-bold tracking-tighter text-balance">{title}</h1>
     </header>
     {@render children()}
   </div>

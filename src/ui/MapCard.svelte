@@ -65,7 +65,7 @@
   <button type="button" onclick={() => open(record())}
     class="flex min-w-0 flex-1 items-stretch gap-12 bg-transparent p-0 text-left enabled:active:scale-100 enabled:active:bg-white/3">
     <!-- The preview stays square: as tall as it is wide. -->
-    <div class="relative w-104 shrink-0 overflow-hidden border-r border-line bg-panel">
+    <div class="relative w-104 shrink-0 narrow:w-88 overflow-hidden border-r border-line bg-panel">
       {#if preview}
         <!-- A dragged preview would carry its image as a file, and dropped back on the library it would import as a new map. -->
         <img src={preview.src} alt="" loading="lazy" draggable="false" style:filter={preview.filter || undefined}
@@ -76,23 +76,24 @@
     </div>
     <div class="flex min-w-0 flex-1 flex-col justify-center py-12">
       <h3 class="m-0 mb-4 truncate text-body font-semibold">{name}</h3>
-      <!-- What's saved reads first and brighter; places and routes lead with their map colors. -->
-      {#if counts?.length}
-        <p class="m-0 flex flex-wrap gap-x-12 text-small text-text/82">
-          {#each counts as [count, word, icon, color] (word)}
-            <span title={plural(count, word)} aria-label={plural(count, word)}
-              class="flex items-center gap-4 whitespace-nowrap [&>svg]:size-14"><Icon svg={icon} class={color} />{count.toLocaleString(locale)}</span>
-          {/each}
-        </p>
-      {:else}
-        <p class="m-0 text-small text-muted">{counts ? t("Nothing saved yet") : " "}</p>
-      {/if}
-      <!-- When it was last used (the list's order), with what it takes on the right; on narrow screens the size wraps under. -->
-      <p class="m-0 mt-4 flex flex-wrap gap-x-8 text-small text-muted tabular-nums">
-        <span class="whitespace-nowrap">{lastUsed(map)}</span>
-        <span class="ml-auto flex items-center gap-4 whitespace-nowrap [&>svg]:size-14"
-          ><Icon svg={icons.storage} />{formatBytes(map.bytes + (map.tileBytes ?? 0) + photos)}</span>
-      </p>
+      <div class="flex flex-wrap gap-x-8 gap-y-4 text-small">
+        <!-- What's saved reads first and brighter; places and routes lead with their map colors. -->
+        {#if counts?.length}
+          <p class="m-0 flex flex-auto flex-wrap gap-x-12 text-text/82">
+            {#each counts as [count, word, icon, color] (word)}
+              <span title={plural(count, word)} aria-label={plural(count, word)}
+                class="flex items-center gap-4 whitespace-nowrap [&>svg]:size-14"><Icon svg={icon} class={color} />{count.toLocaleString(locale)}</span>
+            {/each}
+          </p>
+        {:else}
+          <p class="m-0 basis-full text-muted">{counts ? t("Nothing saved yet") : " "}</p>
+        {/if}
+        <!-- What it takes sits beside the counts, so the date below (the list's order) keeps
+             its line; with nothing saved, beside the date, and on the narrowest phones under it. -->
+        <p class={["m-0 flex items-center gap-4 whitespace-nowrap text-muted tabular-nums narrow:order-1 narrow:basis-full [&>svg]:size-14",
+          !counts?.length && "order-1"]}><Icon svg={icons.storage} />{formatBytes(map.bytes + (map.tileBytes ?? 0) + photos)}</p>
+        <p class={["m-0 flex-auto whitespace-nowrap text-muted tabular-nums narrow:basis-full", counts?.length && "basis-full"]}>{lastUsed(map)}</p>
+      </div>
     </div>
   </button>
   <button type="button" aria-haspopup="dialog" title={t("Map options")} aria-label={t("Options for {name}", { name })}

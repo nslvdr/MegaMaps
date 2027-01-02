@@ -39,8 +39,10 @@
         transition-[transform,color,border-color,opacity] duration-fast ease-out"><Icon svg={part.icon} class="size-20" /></span>
   {/each}
   <!-- Straight above the wheel, where the two upper thirds meet, so the finger
-       choosing either of them sits to one side of it. -->
+       choosing either of them sits to one side of it; near the screen's edge it
+       moves over just enough to stay whole. -->
   <strong id="hold-label" style:color={lit}
-    class="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 rounded-pill bg-black px-12 py-4 text-body font-semibold
+    style:translate="max(var(--edge-l) - {wheel.x}px, min(-50%, 100vw - var(--edge-r) - {wheel.x}px - 100%))"
+    class="absolute bottom-[calc(100%+8px)] left-1/2 rounded-pill bg-black px-12 py-4 text-body font-semibold
       whitespace-nowrap text-muted empty:hidden">{wheel.label}</strong>
 </div>
