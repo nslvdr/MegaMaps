@@ -50,7 +50,7 @@
     <div class="mb-8 border-b border-line pb-8">
       <button type="button" id="kinds-reset" role="menuitem" disabled={groups.every((group) => group.items.every((item) => item.checked))}
         onclick={() => controls.showAllKinds()} class={row}>
-        <Icon svg={icons.reset} class={symbol} /><span>{t("Show all types")}</span>
+        <Icon svg={icons.reset} class={symbol} /><span>{t("Reset")}</span>
       </button>
     </div>
   {/if}

@@ -1431,7 +1431,7 @@ test("Saved orders its lists and filters them by type", async (t) => {
   const choose = (label: string) => click(items().find((item) => item.textContent!.trim() === label)!);
   const menuOpen = () => !$("saved-section-menu").hidden;
   // The filter's ring lights up while it hides some places.
-  const filtering = () => $("places-order").querySelector("svg")!.classList.contains("text-k");
+  const filtering = () => $("places-order").querySelector("svg")!.classList.contains("bg-k");
   click("open-saved");
   assert.equal($("places-order").parentElement, $("saved-places-title"), "the icon sits on the section's title line");
   assert.equal($("routes-order").hidden, true, "a single route has nothing to order");
@@ -1899,7 +1899,7 @@ test("View shows or hides places by type, and adding a place of a hidden type br
   flushSync();
   assert.deepEqual(state.hiddenKinds, ["graffiti"]);
   assert.deepEqual(ticked(), ["Entrance"]);
-  assert.deepEqual(kinds().map((kind) => kind.querySelector<HTMLElement>("[data-on]")!.dataset.on), ["true", "false"], "a hidden type's circle empties");
+  assert.deepEqual(kinds().map((kind) => kind.querySelector<HTMLElement>("[data-on]")!.dataset.on), ["true", "false"], "a hidden type's circle dims");
   assert.equal($("saved-section-menu").hidden, false, "several types can be picked in a row");
   assert.equal($<HTMLInputElement>("layer-places").checked, true, "the filter leaves the Places switch alone");
   assert.equal(text("layer-places-hint"), "1 of 3");
