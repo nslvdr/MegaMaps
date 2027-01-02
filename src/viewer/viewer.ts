@@ -454,7 +454,7 @@ export class Viewer {
   /** The look or the layers shown changed, not what is on the map: nothing
    * is rebuilt, so a toggle stays quick on a map with many places. */
   restyle() {
-    this.overlay?.setLayers(this.navigation.layers);
+    this.overlay?.setLayers(this.navigation.layers, this.navigation.hiddenKinds);
     this.applyAppearance();
     this.invalidate();
   }
@@ -671,6 +671,7 @@ export class Viewer {
     let nearest: MapMarker | undefined,
       best = 24;
     for (const marker of this.navigation.markers) {
+      if (this.overlay?.hides(marker)) continue;
       const distance = this.nearPin(marker, screen);
       if (distance < best) [nearest, best] = [marker, distance];
     }

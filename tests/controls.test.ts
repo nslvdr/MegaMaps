@@ -1431,7 +1431,7 @@ test("Saved orders its lists and filters them by type", async (t) => {
   const choose = (label: string) => click(items().find((item) => item.textContent!.trim() === label)!);
   const menuOpen = () => !$("saved-section-menu").hidden;
   // The filter's ring lights up while it hides some places.
-  const filtering = () => $("places-order").querySelector("svg")!.classList.contains("text-k");
+  const filtering = () => $("places-order").querySelector("svg")!.classList.contains("bg-k");
   click("open-saved");
   assert.equal($("places-order").parentElement, $("saved-places-title"), "the icon sits on the section's title line");
   assert.equal($("routes-order").hidden, true, "a single route has nothing to order");
@@ -1878,6 +1878,50 @@ test("a map reopened in Compass mode asks for the compass again on the first tap
   assert.equal(orientations.at(-1), -Math.PI / 2, "the map follows the phone again");
   fire("map-canvas", "touchend");
   assert.equal(asked, 1, "only the first tap asks");
+});
+
+test("View shows or hides places by type, and adding a place of a hidden type brings it back", async (t) => {
+  const map = mapRecord("kinds");
+  await saveMap(map);
+  const place = (id: string, kind: "entrance" | "graffiti") =>
+    ({ id, kind, label: id, description: "", point: { x: 10, y: 10 }, created: 1 });
+  const state = { ...defaultNavigation(map.id), markers: [place("way in", "entrance"), place("cat", "graffiti"), place("dog", "graffiti")] };
+  let rebuilds = 0;
+  const controls = openMap(t, map, state, { updateNavigation() { rebuilds++; }, restyle() {} });
+  const kinds = () => [...$("saved-section-menu").querySelectorAll("button[role=menuitemcheckbox]")] as HTMLButtonElement[];
+  const ticked = () => kinds().filter((kind) => kind.getAttribute("aria-checked") === "true").map((kind) => kind.textContent!.trim());
+  assert.equal(text("layer-places-hint"), "3 places");
+  controls.toggleSheet("display");
+  click("places-kinds");
+  assert.equal($<HTMLButtonElement>("kinds-reset").disabled, true, "nothing to reset while every type shows");
+  assert.deepEqual(ticked(), ["Entrance", "Graffiti"], "only types saved on this map are offered");
+  kinds()[1]!.click();
+  flushSync();
+  assert.deepEqual(state.hiddenKinds, ["graffiti"]);
+  assert.deepEqual(ticked(), ["Entrance"]);
+  assert.deepEqual(kinds().map((kind) => kind.querySelector<HTMLElement>("[data-on]")!.dataset.on), ["true", "false"], "a hidden type's circle dims");
+  assert.equal($("saved-section-menu").hidden, false, "several types can be picked in a row");
+  assert.equal($<HTMLInputElement>("layer-places").checked, true, "the filter leaves the Places switch alone");
+  assert.equal(text("layer-places-hint"), "1 of 3");
+  click("kinds-reset");
+  assert.deepEqual(state.hiddenKinds, []);
+  assert.deepEqual(ticked(), ["Entrance", "Graffiti"], "one tap brings every type back");
+  kinds()[1]!.click();
+  flushSync();
+  assert.equal(rebuilds, 0, "a type toggles without rebuilding the map's places");
+  await controls.flush();
+  assert.deepEqual((await loadNavigation(map.id)).hiddenKinds, ["graffiti"], "the choice is kept with the map");
+  pick("layer-places", false);
+  assert.equal(document.getElementById("places-kinds"), null, "the filter goes while every place is hidden");
+  pick("layer-places", true);
+  controls.toggleSheet("display");
+
+  controls.options().onHold!({ x: 20, y: 20 }, { x: 200, y: 300 })!.end({ x: 180, y: 240 });
+  controls.formKind = "graffiti";
+  controls.saveCard();
+  flushSync();
+  assert.equal(state.markers.length, 4);
+  assert.deepEqual(state.hiddenKinds, []);
 });
 
 test("dark map, brightness, layers and the streets' look restyle the map without rebuilding its places", async (t) => {

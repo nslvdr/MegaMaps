@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from "../../i18n";
   import { icons } from "../icons";
-  import Icon from "../kit/Icon.svelte";
+  import FilterButton from "../kit/FilterButton.svelte";
   import type { SectionMenu, ViewerControls } from "../viewer-controls.svelte";
   import SavedRows from "./SavedRows.svelte";
   import SectionTitle from "./SectionTitle.svelte";
@@ -17,13 +17,9 @@
   });
 </script>
 
-<!-- A section's order and filter: a 44px target around the title's small ring. -->
+<!-- A section's order and filter, once it has two items. -->
 {#snippet menu(id: SectionMenu, label: string, count: number, active = false)}
-  {@const open = controls.rowMenu === id}
-  <button type="button" {id} data-menu aria-label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? "saved-section-menu" : undefined}
-    hidden={count < 2} onclick={() => controls.toggleMenu(id)} class="-my-8 -mr-8 grid size-44 place-items-center rounded-full bg-transparent p-0"
-    ><Icon svg={icons.filter} class={["size-28 rounded-full p-6", open || active ? "text-k tint-k/14 inset-ring inset-ring-k/45"
-      : "bg-black text-muted inset-ring inset-ring-line"].join(" ")} /></button>
+  <FilterButton {id} {label} open={controls.rowMenu === id} {active} hidden={count < 2} onclick={() => controls.toggleMenu(id)} class="-my-8 -mr-8" />
 {/snippet}
 
 <div id="sheet-saved" {hidden}>

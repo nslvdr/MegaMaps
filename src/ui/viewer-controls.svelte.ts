@@ -58,7 +58,7 @@ export type Sheet = (typeof sheets)[number] | "search";
 /** The place card's Delete and the trail mark's, each armed by a first tap. */
 type CardDelete = "marker-delete" | "mark-delete";
 type Kind = MapMarker["kind"];
-export type SectionMenu = "routes-order" | "places-order";
+export type SectionMenu = "routes-order" | "places-order" | "places-kinds";
 /** Every passing message is one pill: a tone sets its icon and outline color. */
 export const toastIcons = { done: icons.check, quiet: icons.check, removed: icons.trash, error: icons.alert };
 export type ToastTone = keyof typeof toastIcons;
@@ -428,7 +428,8 @@ export class ViewerControls {
       if (!kinds.includes(kind) || this.state.markers.length < 2) this.placeKinds.delete(kind);
     // Ordering needs two items, so a section's menu goes with its second item.
     if ((this.rowMenu === "routes-order" && this.state.routes.length < 2) ||
-        (this.rowMenu === "places-order" && this.state.markers.length < 2)) this.rowMenu = undefined;
+        (this.rowMenu === "places-order" && this.state.markers.length < 2) ||
+        (this.rowMenu === "places-kinds" && !this.offersKinds())) this.rowMenu = undefined;
     this.renderTripClock();
     keepScreenOn(screenWanted(preference("screen-awake"), this.state.trail.length > 0));
     this.tick++;
@@ -1430,6 +1431,8 @@ export class ViewerControls {
       this.state.markers = this.state.markers.map((m) => m === existing ? marker : m);
       track("place_edited", { kind: marker.kind, fields: changes.map((change) => change.field).join(",") });
     }
+    // A place just added or given a hidden kind would vanish on saving, so its kind shows again.
+    if (existing?.kind !== kind) this.state.hiddenKinds = this.state.hiddenKinds.filter((hidden) => hidden !== kind);
     const returnToDetails = this.viewingMarker === marker.id && !this.moveAfterSave;
     if (!returnToDetails) this.close("marker-dialog");
     if (!unchanged) this.changed();
@@ -1480,6 +1483,17 @@ export class ViewerControls {
   }
   setLayer(layer: keyof NavigationState["layers"], on: boolean) {
     this.state.layers[layer] = on;
+    this.changed(true);
+  }
+  /** Shows or hides one kind of place on the map. */
+  private setKind(kind: Kind, on: boolean) {
+    this.state.hiddenKinds = this.state.hiddenKinds.filter((hidden) => hidden !== kind);
+    if (!on) this.state.hiddenKinds.push(kind);
+    this.changed(true);
+  }
+  /** Back to every kind of place on the map. */
+  showAllKinds() {
+    this.state.hiddenKinds = [];
     this.changed(true);
   }
   setBrightness(level: number) {
@@ -1997,7 +2011,10 @@ export class ViewerControls {
   }
   menuGroups() {
     const item = (role: "menuitemradio" | "menuitemcheckbox", label: string, icon: string, checked: boolean, action: () => void) =>
-      ({ role, label, icon, checked, action });
+      ({ role, label, icon, checked, action, kind: undefined });
+    // `on` fills its round icon: its places show.
+    const kindItem = (kind: Kind, checked: boolean, on: boolean, action: () => void) =>
+      ({ role: "menuitemcheckbox" as const, label: markerKinds[kind].label, icon: undefined, checked, action, kind, on });
     const pick = () => this.closeRowMenu();
     if (this.menu === "routes-order")
       return [{ label: t("Order"), items: (Object.entries(routeOrders) as [keyof typeof routeOrders, string][]).map(([order, label]) =>
@@ -2005,6 +2022,11 @@ export class ViewerControls {
           setPreference("route-order", this.routeOrder = order);
           pick();
         })) }];
+    if (this.menu === "places-kinds")
+      return [{ label: "", items: this.savedKinds().map((kind) => {
+        const shown = !this.state.hiddenKinds.includes(kind);
+        return kindItem(kind, shown, shown, () => this.setKind(kind, !shown));
+      }) }];
     return [
       { label: t("Order"), items: (Object.entries(placeOrders) as [keyof typeof placeOrders, string][]).map(([order, label]) =>
         item("menuitemradio", label, icons[order], order === this.placeOrder, () => {
@@ -2013,11 +2035,16 @@ export class ViewerControls {
         })) },
       { label: t("Type"), items: [
         item("menuitemcheckbox", t("All types"), icons.pin, !this.placeKinds.size, () => this.placeKinds.clear()),
-        ...this.savedKinds().map((kind) => item("menuitemcheckbox", markerKinds[kind].label, placeIcon(kind), this.placeKinds.has(kind), () => {
+        ...this.savedKinds().map((kind) => kindItem(kind, this.placeKinds.has(kind), !this.placeKinds.size || this.placeKinds.has(kind), () => {
           if (!this.placeKinds.delete(kind)) this.placeKinds.add(kind);
         })),
       ] },
     ];
+  }
+  /** With one kind, hiding it would only repeat the Places switch; once hidden, it can still come back. */
+  offersKinds() {
+    const kinds = this.savedKinds();
+    return kinds.length > 1 || kinds.some((kind) => this.state.hiddenKinds.includes(kind));
   }
   /** Each kind of place saved here, in the picker's order. */
   private savedKinds() {

@@ -147,6 +147,20 @@ export const placeSymbols = {
 export const markerCalloutIcon = (kind: MapMarker["kind"]) =>
   svg(placeSymbols[kind] ?? placeSymbols.landmark);
 
+// Where the eye puts the middle of a symbol that isn't drawn around its box's
+// own, 12 12: a triangle's weight sits low, the spray can's to the right.
+const symbolCentres: Partial<Record<MapMarker["kind"], [x: number, y: number]>> = {
+  entrance: [12, 13],
+  unstable: [12, 13],
+  ossuary: [12, 12.5],
+  graffiti: [13, 12.5],
+};
+/** A kind's symbol, moved to sit in the middle of a circle. */
+export const centredKindIcon = (kind: MapMarker["kind"]) => {
+  const [x, y] = symbolCentres[kind] ?? [12, 12];
+  return markerCalloutIcon(kind).replace('viewBox="0 0 24 24"', `viewBox="${x - 12} ${y - 12} 24 24" overflow="visible"`);
+};
+
 export const icons = {
   search: svg(Search),
   scanText: svg(ScanText),
