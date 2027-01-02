@@ -115,16 +115,17 @@ export class NavigationOverlay {
   private trip?: Point[];
   /** The mark of that trip being read about. */
   private tripMark?: Point;
-  /** The last mark as a dot, and as an arrowhead once the phone's direction is known. */
-  private here?: { mark: SVGCircleElement; arrow: SVGPathElement };
+  /** The last mark, where the beam starts. */
+  private here?: Point;
   /** Where the phone points, in radians clockwise from the map's top. */
   private facing?: number;
-  /** How far the map was turned when last drawn. */
-  private rotation = 0;
+  /** The map's place on screen when last drawn. */
+  private camera?: Camera;
   private state?: NavigationState;
   /** Places drawn so far: one missing from it was just added and pops in. */
   private placed?: Set<string>;
-  constructor(private svg: SVGSVGElement) {}
+  /** `beam` is an element of its own, so turning it doesn't repaint the pins and lines. */
+  constructor(private svg: SVGSVGElement, private beam?: HTMLElement) {}
   /** Highlights the route being drawn (its points become handles) or the place being moved. */
   setEditing(routeId?: string, markerId?: string) {
     this.editing = routeId;
@@ -179,15 +180,16 @@ export class NavigationOverlay {
   }
   setFacing(direction?: number) {
     this.facing = direction;
-    this.turnHere();
+    this.placeBeam();
   }
-  private turnHere() {
-    if (!this.here) return;
-    const { mark, arrow } = this.here;
-    mark.style.display = this.facing === undefined ? "" : "none";
-    arrow.style.display = this.facing === undefined ? "none" : "";
-    if (this.facing !== undefined)
-      arrow.setAttribute("transform", `rotate(${(((this.facing + this.rotation) * 180) / Math.PI).toFixed(1)})`);
+  /** Lights the beam once the phone's direction is known, on the last mark. It goes out where it was. */
+  private placeBeam() {
+    if (!this.beam) return;
+    const { here, facing, camera } = this, on = !!here && facing !== undefined && !!camera;
+    this.beam.toggleAttribute("data-on", on);
+    if (!on) return;
+    const { x, y } = worldToScreen(camera, here), turn = ((facing + (camera.rotation ?? 0)) * 180) / Math.PI;
+    this.beam.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg)`;
   }
   // Search owns matching place labels, avoiding duplicate callouts at the same pin.
   setSearchMarkers(ids: string[]) {
@@ -392,21 +394,17 @@ export class NavigationOverlay {
     }
     // Where the user is, over everything else.
     const here = state.trail.at(-1);
-    this.here = undefined;
+    this.here = here;
     if (here) {
       const element = node("g", { class: "trail-here" });
-      this.here = {
-        mark: node("circle", { r: "8", class: "trail-mark" }),
-        arrow: node("path", { d: "M0,-17L12,13L0,7L-12,13Z", "stroke-linejoin": "round", class: "trail-mark trail-facing" }),
-      };
-      this.turnHere();
-      element.append(node("circle", { r: "18", class: "trail-pulse" }), this.here.mark, this.here.arrow);
+      element.append(node("circle", { r: "18", class: "trail-pulse" }), node("circle", { r: "8", class: "trail-mark" }));
       this.svg.append(element);
       this.points.push({ element, point: here });
       // The pulse slows, then stops, as the position gets older.
       const age = () => {
         const now = Date.now();
         element.dataset.age = trailAge(here.time, now);
+        if (this.beam) this.beam.dataset.age = element.dataset.age;
         const next = trailAgeChange(here.time, now);
         if (next !== undefined) this.ageTimer = setTimeout(age, next);
       };
@@ -452,11 +450,8 @@ export class NavigationOverlay {
       "viewBox",
       `0 0 ${viewport.width} ${viewport.height}`,
     );
-    const { rotation = 0 } = camera;
-    if (rotation !== this.rotation) {
-      this.rotation = rotation;
-      this.turnHere();
-    }
+    this.camera = camera;
+    this.placeBeam();
     // A route's five paths share its points: casing, line and flow draw one
     // outline and both dot layers another, so each is built once per frame.
     let points: Point[] | undefined, screen: Point[] = [], line = "", dots = "";
@@ -534,6 +529,7 @@ export class NavigationOverlay {
     }
   }
   dispose() {
+    this.beam?.removeAttribute("data-on");
     clearTimeout(this.foundTimer);
     clearTimeout(this.ageTimer);
     this.svg.replaceChildren();

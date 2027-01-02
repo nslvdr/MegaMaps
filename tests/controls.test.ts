@@ -1924,68 +1924,89 @@ test("View shows or hides places by type, and adding a place of a hidden type br
   assert.deepEqual(state.hiddenKinds, []);
 });
 
-test("the direction arrow follows the compass whatever the rotation mode, from the map's own north", async (t) => {
-  let permission: PermissionState = "denied";
+test("the direction beam shows for its time after each mark, from the map's own north, and then the compass rests", async (t) => {
+  let permission: PermissionState = "denied", asked = 0;
   Object.defineProperty(globalThis, "DeviceOrientationEvent", {
-    value: { requestPermission: async () => permission },
+    value: { requestPermission: async () => { asked++; return permission; } },
     configurable: true,
   });
-  t.after(() => {
-    delete (globalThis as { DeviceOrientationEvent?: unknown }).DeviceOrientationEvent;
-    localStorage.removeItem("megamaps:compass-arrow");
-  });
-  const map = mapRecord("arrow");
+  t.after(() => delete (globalThis as { DeviceOrientationEvent?: unknown }).DeviceOrientationEvent);
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  const map = mapRecord("beam");
   const state = { ...defaultNavigation(map.id), northOffset: 20 };
-  const arrows: (number | undefined)[] = [], orientations: (number | undefined)[] = [];
-  openMap(t, map, state, {
-    face(direction) { arrows.push(direction === undefined ? undefined : Math.round((direction * 180) / Math.PI)); },
+  const beams: (number | undefined)[] = [], orientations: (number | undefined)[] = [];
+  const controls = openMap(t, map, state, {
+    face(direction) { beams.push(direction === undefined ? undefined : Math.round((direction * 180) / Math.PI)); },
     orient(rotation) { orientations.push(rotation); },
   });
-  click("open-rotation");
-  heading(90);
-  assert.deepEqual(arrows, [], "off until asked for");
-  $("north-offset").scrollTop = 0; // A browser can't scroll it while it's hidden.
-  pick("compass-arrow", true);
-  assert.equal($("north-field").hidden, false, "the arrow needs the map's north too");
-  assert.equal($("north-offset").scrollTop, (20 + 179) * 32, "its wheel opens on the saved degree");
-  await settle();
-  assert.match(text("rotation-help"), /access is off.*turn the arrow off and on/);
-  permission = "granted";
-  pick("compass-arrow", false);
-  assert.equal($("rotation-help").hidden, true);
-  pick("compass-arrow", true);
-  await settle();
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const mark = async () => {
+    controls.options().onHold!({ x: 20, y: 20 }, { x: 200, y: 300 })!.end({ x: 200, y: 400 });
+    await settle();
+  };
   const face = (degrees: number) => {
     heading(degrees);
     t.mock.timers.tick(100);
   };
+  await mark();
   face(90);
-  assert.deepEqual(arrows, [110]);
+  assert.equal(asked, 0);
+  assert.deepEqual(beams, [], "off until asked for");
+
+  click("open-rotation");
+  $("north-offset").scrollTop = 0; // A browser can't scroll it while it's hidden.
+  pick("beam-1");
+  await settle();
+  assert.equal($("north-field").hidden, false, "the beam needs the map's north too");
+  assert.equal($("north-offset").scrollTop, (20 + 179) * 32, "its wheel opens on the saved degree");
+  assert.match(text("rotation-help"), /access is off.*mark where you are again/);
+  permission = "granted";
+  await mark();
+  assert.equal(asked, 2, "each mark asks once while there is no compass");
+  face(90);
+  assert.deepEqual(beams, [110]);
   face(92);
-  assert.deepEqual(arrows, [110], "a small sway redraws nothing");
+  assert.deepEqual(beams, [110], "a small sway moves nothing");
   heading(120);
   heading(350);
-  assert.deepEqual(arrows, [110], "readings wait their turn");
+  assert.deepEqual(beams, [110], "readings wait their turn");
   t.mock.timers.tick(100);
-  assert.deepEqual(arrows, [110, 10], "then the latest counts, past north");
+  assert.deepEqual(beams, [110, 10], "then the latest counts, past north");
   assert.ok(orientations.every((rotation) => rotation === undefined), "a locked map stays put");
-  // In Compass mode the map turns as well, and leaving it keeps the arrow.
+
+  t.mock.timers.tick(50_000);
+  await mark();
+  assert.equal(asked, 2, "a compass already on isn't asked for again");
+  t.mock.timers.tick(50_000);
+  face(90);
+  assert.equal(beams.at(-1), 110, "a new mark starts the minute again");
+  t.mock.timers.tick(10_000);
+  assert.equal(beams.at(-1), undefined, "then the beam goes out");
+  const shown = beams.length;
+  face(200);
+  assert.equal(beams.length, shown);
+  assert.equal(text("rotation-help"), "", "and the compass rests");
+
+  // Compass mode keeps the compass once the beam is out.
   pick("compass-follow-auto");
   await settle();
+  await mark();
   face(90);
-  assert.equal(arrows.at(-1), 110);
-  assert.equal(orientations.at(-1), (-110 * Math.PI) / 180);
+  assert.equal(beams.at(-1), 110);
+  t.mock.timers.tick(60_000);
+  assert.equal(beams.at(-1), undefined);
+  face(180);
+  t.mock.timers.tick(1000);
+  assert.equal(orientations.at(-1), (-200 * Math.PI) / 180, "the map still follows");
+
   pick("rotation-locked");
+  pick("beam-always");
   await settle();
-  assert.equal(orientations.at(-1), undefined);
+  t.mock.timers.tick(3_600_000);
   face(45);
-  assert.equal(arrows.at(-1), 65);
-  pick("compass-arrow", false);
-  assert.equal(arrows.at(-1), undefined);
-  const shown = arrows.length;
-  face(200);
-  assert.equal(arrows.length, shown);
+  assert.equal(beams.at(-1), 65, "all trip long when asked");
+  controls.endTrip();
+  flushSync();
+  assert.equal(beams.at(-1), undefined, "until the trip ends");
   t.mock.timers.reset();
 });
 

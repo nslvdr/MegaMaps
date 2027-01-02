@@ -97,6 +97,8 @@ export interface NavigationState {
   rotationMode: RotationMode;
   /** Where north is on this map, in degrees clockwise from its top. */
   northOffset: number;
+  /** How long the beam shows which way the phone points after each mark. Kept per map, as it needs the map's north. */
+  beam: BeamTime;
   /** Real metres one image pixel covers; unset until the user sets the scale. */
   metresPerPixel?: number;
   /** Smart "dark map" mode. Stored under its version 1 name for compatibility. */
@@ -135,6 +137,9 @@ export const BRIGHTNESS_LEVELS = [1, DEFAULT_DIMMING, 0.75, 0.65, 0.55] as const
 export const brightnessPercent = (level: number) => Math.round(level * 100);
 export const DEFAULT_STREET_BRIGHTNESS = 0.6;
 export const STREET_LEVELS = [1, 0.8, DEFAULT_STREET_BRIGHTNESS, 0.4, 0.2] as const;
+/** How long the direction beam stays after each mark, in milliseconds. */
+export const beamTimes = { off: 0, "1": 60_000, "5": 300_000, always: Infinity } as const;
+export type BeamTime = keyof typeof beamTimes;
 /** Streets in one colour, or "osm" for OpenStreetMap's own. */
 export const streetColors = ["pink", "violet", "grey", "osm"] as const;
 export type StreetColor = (typeof streetColors)[number];
@@ -152,6 +157,7 @@ export function defaultNavigation(mapId: string): NavigationState {
     mapId,
     rotationMode: "locked",
     northOffset: 0,
+    beam: "off",
     inverted: true, // Underground use: start dark and save OLED battery.
     dimming: DEFAULT_DIMMING,
     streetBrightness: DEFAULT_STREET_BRIGHTNESS,
@@ -213,6 +219,7 @@ export function normalizeNavigation(stored: StoredNavigation): NavigationState {
   delete current.checkpoints;
   delete current.rotationLocked;
   if (!stored.rotationMode && stored.rotationLocked === false) current.rotationMode = "free";
+  if (!Object.hasOwn(beamTimes, stored.beam ?? "")) current.beam = defaults.beam;
   const layers = { ...defaults.layers };
   for (const name of layerNames)
     if (typeof stored.layers?.[name] === "boolean")

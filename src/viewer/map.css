@@ -172,6 +172,30 @@
   stroke: #000;
   stroke-width: 2.5;
 }
+/* Which way the phone points, from the last mark: 60° wide, since a phone's
+   compass is only good to several degrees. A layer of its own, under the pins. */
+.trail-beam {
+  position: absolute;
+  top: -64px;
+  left: -64px;
+  width: 128px;
+  height: 128px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--neon-trail) 85%, transparent), transparent);
+  clip-path: polygon(50% 50%, 21% 0, 79% 0);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--motion-fast) var(--ease-in), visibility var(--motion-fast);
+  will-change: transform;
+  pointer-events: none;
+}
+.trail-beam[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--motion-base) var(--ease-out);
+}
+.trail-beam[data-on][data-age="old"] {
+  opacity: 0.5;
+}
 .trail-pulse {
   fill: none;
   stroke: var(--neon-trail);

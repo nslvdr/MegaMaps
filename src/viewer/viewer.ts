@@ -53,6 +53,8 @@ const ZOOM_SETTLE_MS = 150;
 export interface ViewerOptions {
   navigation: NavigationState;
   overlay: SVGSVGElement;
+  /** The beam that leaves the trip's red dot. */
+  beam?: HTMLElement;
   searchOverlay?: SVGSVGElement;
   onView(): void;
   onTap(point: Point): void;
@@ -161,7 +163,7 @@ export class Viewer {
   ) {
     this.navigation = options?.navigation ?? defaultNavigation(map.id);
     if (options) {
-      this.overlay = new NavigationOverlay(options.overlay);
+      this.overlay = new NavigationOverlay(options.overlay, options.beam);
       this.overlay.rebuild(this.navigation);
       if (options.searchOverlay)
         this.searchOverlay = new SearchOverlay(options.searchOverlay);
@@ -829,8 +831,8 @@ export class Viewer {
     this.heading = rotation;
     this.invalidate();
   }
-  /** Points the trip's red dot this way, in radians clockwise from the map's top;
-   * undefined makes it a dot again. Only the dot changes, so the map is not redrawn. */
+  /** Points the red dot's beam this way, in radians clockwise from the map's top;
+   * undefined puts it out. Only the beam moves, so nothing else is redrawn. */
   face(direction?: number) {
     this.overlay?.setFacing(direction);
   }
