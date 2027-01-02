@@ -65,6 +65,12 @@ test("hidden place types are kept, without any the app no longer knows", () => {
   assert.deepEqual(normalizeNavigation({ mapId: "new", hiddenKinds: ["graffiti", "photo" as never] }).hiddenKinds, ["graffiti"]);
 });
 
+test("the direction beam's time is kept, and is off for older or odd saves", () => {
+  assert.equal(normalizeNavigation({ mapId: "old" }).beam, "off");
+  assert.equal(normalizeNavigation({ mapId: "odd", beam: "9" as never }).beam, "off");
+  assert.equal(normalizeNavigation({ mapId: "new", beam: "5" }).beam, "5");
+});
+
 test("stored navigation from before layers gains every default", () => {
   const state = normalizeNavigation({
     mapId: "old",

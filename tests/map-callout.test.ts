@@ -721,6 +721,29 @@ test("the trip's current position is drawn over every place, route and tool", ()
   overlay.dispose();
 });
 
+test("the beam leaves the last mark, keeps to the map's direction as the map turns, and survives a redraw", () => {
+  const { document } = parseHTML('<html><body><div></div><svg class="map-overlay"></svg></body></html>');
+  Object.defineProperty(globalThis, "document", { value: document, configurable: true });
+  const beam = document.querySelector<HTMLElement>("div")!;
+  const state = defaultNavigation("facing");
+  const overlay = new NavigationOverlay(document.querySelector<SVGSVGElement>("svg")!, beam);
+  const draw = (rotation = 0) => overlay.draw({ x: 0, y: 0, scale: 1, rotation }, { width: 400, height: 800 });
+  overlay.rebuild(state);
+  draw();
+  overlay.setFacing(Math.PI / 2);
+  assert.equal(beam.hasAttribute("data-on"), false, "no beam without a position");
+  state.trail = [{ x: 100, y: 50, time: Date.now() }];
+  overlay.rebuild(state);
+  draw();
+  assert.equal(beam.hasAttribute("data-on"), true);
+  assert.equal(beam.style.transform, "translate(100.0px, 50.0px) rotate(90.0deg)");
+  draw(-Math.PI / 2);
+  assert.match(beam.style.transform, /rotate\(0\.0deg\)/, "facing where the map's top now is");
+  overlay.setFacing(undefined);
+  assert.equal(beam.hasAttribute("data-on"), false, "out without a direction");
+  overlay.dispose();
+});
+
 test("only a place just added pops in: opening the map and redrawing leave pins still", () => {
   const { document } = parseHTML('<html><body><svg class="map-overlay"></svg></body></html>');
   Object.defineProperty(globalThis, "document", { value: document, configurable: true });

@@ -33,6 +33,7 @@
     <canvas id="map-canvas" role="img" class="block size-full touch-none"
       aria-label={t("Map: drag to pan; pinch or double-tap and drag to zoom, two-finger tap to zoom out; long-press, then drag up-left to add a place, up-right to go back to your last mark, or down to mark where you are.")}></canvas>
     <svg id="search-overlay" aria-hidden="true" class="pointer-events-none absolute inset-0 z-1 size-full overflow-hidden"></svg>
+    <div id="trail-beam" aria-hidden="true" class="trail-beam"></div>
     <svg id="map-overlay" aria-hidden="true"
       class="map-overlay pointer-events-none absolute inset-0 size-full overflow-hidden transition-[filter] duration-slow ease-out"></svg>
     {#if controls}<HoldWheel wheel={controls.wheel} />{/if}

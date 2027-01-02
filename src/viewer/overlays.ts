@@ -115,10 +115,17 @@ export class NavigationOverlay {
   private trip?: Point[];
   /** The mark of that trip being read about. */
   private tripMark?: Point;
+  /** The last mark, where the beam starts. */
+  private here?: Point;
+  /** Where the phone points, in radians clockwise from the map's top. */
+  private facing?: number;
+  /** The map's place on screen when last drawn. */
+  private camera?: Camera;
   private state?: NavigationState;
   /** Places drawn so far: one missing from it was just added and pops in. */
   private placed?: Set<string>;
-  constructor(private svg: SVGSVGElement) {}
+  /** `beam` is an element of its own, so turning it doesn't repaint the pins and lines. */
+  constructor(private svg: SVGSVGElement, private beam?: HTMLElement) {}
   /** Highlights the route being drawn (its points become handles) or the place being moved. */
   setEditing(routeId?: string, markerId?: string) {
     this.editing = routeId;
@@ -170,6 +177,19 @@ export class NavigationOverlay {
     this.trip = points;
     this.tripMark = mark;
     if (this.state) this.rebuild(this.state);
+  }
+  setFacing(direction?: number) {
+    this.facing = direction;
+    this.placeBeam();
+  }
+  /** Lights the beam once the phone's direction is known, on the last mark. It goes out where it was. */
+  private placeBeam() {
+    if (!this.beam) return;
+    const { here, facing, camera } = this, on = !!here && facing !== undefined && !!camera;
+    this.beam.toggleAttribute("data-on", on);
+    if (!on) return;
+    const { x, y } = worldToScreen(camera, here), turn = ((facing + (camera.rotation ?? 0)) * 180) / Math.PI;
+    this.beam.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg)`;
   }
   // Search owns matching place labels, avoiding duplicate callouts at the same pin.
   setSearchMarkers(ids: string[]) {
@@ -374,6 +394,7 @@ export class NavigationOverlay {
     }
     // Where the user is, over everything else.
     const here = state.trail.at(-1);
+    this.here = here;
     if (here) {
       const element = node("g", { class: "trail-here" });
       element.append(node("circle", { r: "18", class: "trail-pulse" }), node("circle", { r: "8", class: "trail-mark" }));
@@ -383,6 +404,7 @@ export class NavigationOverlay {
       const age = () => {
         const now = Date.now();
         element.dataset.age = trailAge(here.time, now);
+        if (this.beam) this.beam.dataset.age = element.dataset.age;
         const next = trailAgeChange(here.time, now);
         if (next !== undefined) this.ageTimer = setTimeout(age, next);
       };
@@ -428,6 +450,8 @@ export class NavigationOverlay {
       "viewBox",
       `0 0 ${viewport.width} ${viewport.height}`,
     );
+    this.camera = camera;
+    this.placeBeam();
     // A route's five paths share its points: casing, line and flow draw one
     // outline and both dot layers another, so each is built once per frame.
     let points: Point[] | undefined, screen: Point[] = [], line = "", dots = "";
@@ -505,6 +529,7 @@ export class NavigationOverlay {
     }
   }
   dispose() {
+    this.beam?.removeAttribute("data-on");
     clearTimeout(this.foundTimer);
     clearTimeout(this.ageTimer);
     this.svg.replaceChildren();
