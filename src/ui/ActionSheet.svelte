@@ -54,7 +54,9 @@
       {/if}
       <div class="min-w-0 flex-1">
         <h2 class="m-0 truncate text-body leading-tight">{title}</h2>
-        {#if detail}<small class="block truncate text-muted">{detail}</small>{/if}
+        <!-- It wraps between its parts, never inside one. -->
+        {#if detail}<small class="block text-muted [overflow-wrap:anywhere]">{#each detail.split(" · ") as part, index (index)}{index ? " · " : ""}<span
+          class="inline-block">{part}</span>{/each}</small>{/if}
       </div>
       <HeaderButton icon={icons.close} label={t("Close")} onclick={() => dialog.close()} />
     </div>

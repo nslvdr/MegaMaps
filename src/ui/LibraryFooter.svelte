@@ -7,7 +7,7 @@
   import { dotClass } from "./kit/Row.svelte";
 
   // Mirrored halves: last update left (or a ready update to install), connection
-  // (with offline use beneath) right.
+  // with offline use beneath it right, or a loader until both are first known.
   let { findUpdate, shown = true, onupdate }: {
     /** Resolves true when a newer version than the loaded one is live. */
     findUpdate?: () => Promise<boolean>;
@@ -63,7 +63,7 @@
 
 <!-- Online is lime, offline stays neutral: no signal underground is normal. Only
      missing offline files are a problem, so only that line turns red. -->
-<footer class="mt-4 flex min-h-44 flex-wrap items-center justify-between gap-x-12 gap-y-4 rounded-lg border border-line px-16 py-8 text-small text-muted">
+<footer class="mt-4 flex min-h-58 items-center justify-between gap-12 rounded-lg border border-line px-16 py-8 text-small text-muted">
   {#snippet side(icon: string, dot?: "ready" | "")}
     <span class="relative grid flex-none place-items-center text-c [&>svg]:size-16"><Icon svg={icon} />{#if dot !== undefined}<span
       aria-hidden="true" class={[dotClass(dot), "animate-none!"]}></span>{/if}</span>
@@ -73,7 +73,7 @@
     class={["flex min-w-0 items-center gap-8 bg-transparent p-0 text-left", updateReady ? "animate-pulse [--c:var(--neon-add)]" : "[--c:var(--neon-view)]"]}>
     {@render side(icons.update, updateReady ? "ready" : "")}
     <span><strong class={["font-normal tabular-nums", updateReady && "text-neon-add"]}
-      >{#if updateReady}<span id="update-ready">{t("Update ready")}</span>{:else}<time id="app-updated-at"
+      >{#if updateReady}<span id="update-ready">{t("Update ready")}</span>{:else}<time id="app-updated-at" class="whitespace-nowrap"
         datetime={built?.toISOString()} title={built && new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(built)}
         >{built ? `${pad(built.getDate())}/${pad(built.getMonth() + 1)} ${pad(built.getHours())}:${pad(built.getMinutes())}`
           : import.meta.env.DEV ? t("Development") : t("Unknown")}</time>{/if}</strong>
@@ -82,13 +82,16 @@
   </button>
   <div id="internet-status" role="status" aria-live="polite" data-state={reachable === undefined ? "checking" : reachable ? "available" : "idle"}
     title={reachable === false ? online ? t("Connected, but Mega Maps can't be reached") : t("No internet") : ""}
-    class={["ml-auto flex min-w-0 items-center gap-8", reachable ? "[--c:var(--neon-add)]" : "[--c:var(--muted)]"]}>
-    {@render side(reachable === false ? icons.noInternet : icons.online)}
-    <span><strong class="font-normal tabular-nums">{reachable === undefined ? t("Checking…") : reachable ? t("Online") : t("Offline")}</strong>
+    class={["grid min-w-0 grid-cols-[16px_auto] items-center gap-x-8 gap-y-2", reachable ? "[--c:var(--neon-add)]" : "[--c:var(--muted)]"]}>
+    {#if reachable === undefined}
+      <span role="img" aria-label={t("Checking…")} class="col-span-2 flex [&>svg]:size-20"><Icon svg={icons.loader} class="animate-spin" /></span>
+    {:else}
+      {@render side(reachable ? icons.online : icons.noInternet)}
+      <strong class="font-normal">{reachable ? t("Online") : t("Offline")}</strong>
       <!-- A plane marks the offline line: lime when ready, red when files are missing. -->
-      <small class={["ml-8 inline-flex items-center gap-4 align-bottom [&>svg]:size-14", offlineReady === false && "text-danger",
-        offlineReady && "[&>svg]:text-neon-add"]}><Icon svg={icons.offlineReady} /><span id="offline-availability"
-          data-state={offlineReady === undefined ? undefined : offlineReady ? "available" : "unavailable"}
-          >{offlineReady === undefined ? t("Offline use") : offlineReady ? t("Offline ready") : t("Not saved offline")}</span></small></span>
+      <Icon svg={icons.offlineReady} class={["size-14 justify-self-center", offlineReady ? "text-neon-add" : "text-danger"].join(" ")} />
+      <small id="offline-availability" data-state={offlineReady ? "available" : "unavailable"} class={offlineReady ? "" : "text-danger"}
+        >{offlineReady ? t("Offline ready") : t("Not saved offline")}</small>
+    {/if}
   </div>
 </footer>

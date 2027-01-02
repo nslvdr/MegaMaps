@@ -195,9 +195,9 @@
     </div>
     <input bind:this={photoInput} type="file" id="marker-photo-input" accept="image/*" multiple hidden onchange={picked} />
     {#if controls.editingMarker || route}
-      <Actions row>
+      <Actions row class="*:px-8">
         <!-- The card's buttons share a row, so the armed label stays short and the button fills red instead. -->
-        <Button id="marker-delete" variant="quiet-danger" icon={icons.trash} label={armed ? t("Tap again") : t("Delete")} {armed}
+        <Button id="marker-delete" variant="quiet-danger" icon={icons.trash} label={armed ? t("Confirm") : t("Delete")} {armed}
           onclick={() => controls.deleteFromCard()} />
         {#if route}
           <Button id="route-points" variant="quiet" icon={icons.route} label={t("Edit points")} onclick={() => controls.saveThenMove()} />

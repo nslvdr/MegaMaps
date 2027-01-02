@@ -21,8 +21,11 @@
 
 <section id="tool-bar" aria-labelledby="tool-title" hidden={controls.tool === "browse" || !!controls.openSheet} bind:offsetHeight={controls.toolHeight}
   class={[overMap, neon, "motion bottom-(--hud-bottom) z-5 rounded-lg border border-c/45 bg-black p-(--surface-padding) shadow-panel [--accent:var(--c)]",
-    "[@media(max-height:520px)]:px-16 [@media(max-height:520px)]:py-12"]}>
-  <DialogHeader id="tool-title" title={tool.title} icon={tool.icon} class="mb-8! [&_h2]:text-c"
+    "[@media(max-height:520px)]:px-16 [@media(max-height:520px)]:py-12",
+    // Lining up sideways, the card sits beside the maps rather than over them.
+    controls.tool === "match" ? "short:left-auto short:mr-0 short:w-300"
+      : controls.tool === "check" && "short:left-auto short:mr-0 short:w-340 short:[&_#tool-actions>button]:px-8"]}>
+  <DialogHeader id="tool-title" slide title={tool.title} icon={tool.icon} class="mb-8! [&_h2]:text-c"
     close={{ id: "tool-cancel", onclick: () => controls.cancelTool() }} closeLabel={tool.discarding ? t("Discard?") : t("Cancel")}
     closeArmed={tool.discarding}>
     {#snippet actions()}

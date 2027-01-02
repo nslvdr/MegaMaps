@@ -46,9 +46,9 @@
     ><Icon svg={icons.search} class={clock ? "size-full text-c" : "h-full w-28 text-c"} /></button>
   <button type="button" id="open-trail" aria-label={t("Trail")} title={t("Trail")} aria-controls="sheet" aria-expanded={controls.openSheet === "trail"}
     disabled={editing} onclick={() => controls.toggleSheet("trail")}
-    class={[tinted(clock ? ["flex flex-1 justify-center gap-8", height, corner] : pill), "[--c:var(--neon-trail)]"]}
-    ><Icon svg={icons.trail} class="h-full w-28 flex-none text-c" />{#if clock}<span id="trip-clock"
-      class="text-body font-bold whitespace-nowrap text-c tabular-nums">{clock}</span>{/if}</button>
+    class={[tinted(clock ? ["flex flex-1 items-center justify-center gap-8 narrow:flex-col narrow:gap-1 narrow:p-0", height, corner] : pill), "[--c:var(--neon-trail)]"]}
+    ><Icon svg={icons.trail} class={["h-full w-28 flex-none text-c", clock && "narrow:size-16"].filter(Boolean).join(" ")} />{#if clock}<span id="trip-clock"
+      class="text-body font-bold whitespace-nowrap text-c narrow:text-small narrow:leading-[16px] tabular-nums">{clock}</span>{/if}</button>
   <button type="button" id="open-measure" aria-label={t("Measure")} title={t("Measure")} aria-pressed={measuring}
     disabled={editing && !measuring} onclick={() => controls.toggleMeasure()} class={[tinted(clock ? round : pill), "[--c:var(--neon-measure)]"]}
     ><Icon svg={icons.measure} class={clock ? "size-full text-c" : "h-full w-28 text-c"} /></button>

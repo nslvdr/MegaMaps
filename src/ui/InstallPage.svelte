@@ -110,19 +110,21 @@
 {/snippet}
 
 <section id="install" aria-labelledby="landing-title"
-  class="fixed inset-0 flex flex-col items-center px-20 pt-[env(safe-area-inset-top)] pb-[max(20px,env(safe-area-inset-bottom))]">
+  class="fixed inset-0 flex flex-col overflow-y-auto items-center px-20 pt-[env(safe-area-inset-top)] pb-[max(20px,env(safe-area-inset-bottom))]">
   <!-- Drawn only here: an installed app never shows this page. -->
   {@html fakePlan()}
   <!-- Styled like a map label, since it sits on the plan. -->
   <button type="button" id="landing-language" onclick={() => { setPreference("language", language === "fr" ? "en" : "fr"); location.reload(); }}
-    class="mt-8 min-h-36 self-end rounded-sm border border-[#445354] bg-[#080c0c] px-12 text-small text-text"
+    class="mt-8 min-h-36 self-end short:absolute short:right-[max(20px,env(safe-area-inset-right))] rounded-sm border border-[#445354] bg-[#080c0c] px-12 text-small text-text"
     >{language === "fr" ? "English" : "Français"}</button>
-  <div class="flex max-w-280 flex-1 flex-col items-center justify-center gap-12 text-center">
-    <img src="/icons/icon.svg" alt="" width="88" height="88" draggable="false" class="mb-4" />
+  <!-- Sideways, what it does sits beside the name, so Install stays in view. -->
+  <div class="flex max-w-280 flex-1 flex-col items-center justify-center gap-12 text-center
+    short:grid short:max-w-none short:grid-cols-[200px_270px] short:content-center short:justify-items-center short:gap-x-40 short:gap-y-6">
+    <img src="/icons/icon.svg" alt="" width="88" height="88" draggable="false" class="mb-4 short:m-0 short:size-64" />
     <h1 id="landing-title" class="m-0 text-heading font-black tracking-tight">Mega Maps</h1>
     <p class="m-0 leading-normal text-muted">{t("A reader for underground plans that works offline.")}</p>
     <!-- What it does, before asking to install it. -->
-    <ul class="mt-8 grid list-none gap-8 p-0 text-left">
+    <ul class="mt-8 grid list-none gap-8 p-0 text-left short:col-2 short:row-[1/4] short:m-0 short:gap-14 short:self-center">
       {#each [[icons.map, t("Huge scans, smooth with no signal")], [icons.pin, t("Your places, routes and trail on the plan")],
         [icons.search, t("Search the names printed on the map")]] as [svg, text] (text)}
         <li class="flex items-center gap-12"><Icon svg={svg!} class="size-20 flex-none text-neon-saved" /><span>{text}</span></li>

@@ -106,6 +106,7 @@ import {
   X,
   Zap,
   ZoomIn,
+  LoaderCircle,
 } from "lucide";
 import type { MapMarker } from "../viewer/navigation";
 
@@ -237,6 +238,7 @@ export const icons = {
   speedLive: svg(Zap),
   routeStart: svg(Circle),
   routeEnd: svg(Square),
+  loader: svg(LoaderCircle),
   online: svg(Wifi),
   noInternet: svg(WifiOff),
   offlineReady: svg(Plane),

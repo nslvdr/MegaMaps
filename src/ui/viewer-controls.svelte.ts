@@ -661,10 +661,9 @@ export class ViewerControls {
     const start = trip.points[0]!, scale = this.state.metresPerPixel;
     const passed = [...new Set(placesNear(trip.points, this.state.markers, scale).filter((name) => name !== undefined))];
     const metres = scale ? pathLength(trip.points) * scale : undefined, hours = (trip.ended - start.time) / 3_600_000;
-    const times = `${clock(start.time)} – ${clock(trip.ended)}`;
     return {
-      title: this.tripTitle(trip),
-      times: `${trip.name ? logDate(start.time) : new Date(start.time).getFullYear()} · ${times}`,
+      title: trip.name ?? t("Trip"),
+      times: `${logDate(start.time)} · ${clock(start.time)} – ${clock(trip.ended)}`,
       stats: [
         ...(metres !== undefined ? [{ id: "trip-distance", icon: icons.measure, label: t("Distance"), value: formatDistance(metres) }] : []),
         { id: "trip-duration", icon: icons.timer, label: t("Time"), value: formatMinutes(Math.round(hours * 60)) },
@@ -1731,7 +1730,7 @@ export class ViewerControls {
       marker: [icons.pin, t("New place"), t("Tap the map where it goes")],
       trail: this.movingMark
         ? [icons.move, t("Move mark"), t("Tap the map where you were")]
-        : [icons.here, t("Mark where you are"), t("Tap the map where you are")],
+        : [icons.here, t("Your position"), t("Tap the map where you are")],
       route: [
         icons.route,
         route?.name ?? t("Route"),

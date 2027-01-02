@@ -995,7 +995,7 @@ test("viewer controls: menu pill, panels, smart dark, layers, highlight, rotatio
   click("marker-edit");
   click("marker-delete");
   assert.equal(state.markers.length, before.length, "one tap only arms Delete");
-  assert.equal(text("marker-delete"), "Tap again");
+  assert.equal(text("marker-delete"), "Confirm");
   assert.ok(armed($("marker-delete")), "armed Delete fills red");
   controls.options().onMarker(state.markers[0]!);
   click("marker-edit");
@@ -1716,8 +1716,8 @@ test("the Trail panel starts a trip, ends it with a summary, and keeps it in Pas
   assert.equal(gone("trip-clock"), true, "the clock goes with the trip");
   assert.equal(state.trips.length, 1);
   assert.equal(isOpen("trip-dialog"), true);
-  assert.equal(text("trip-title"), "Trip Oct 20");
-  assert.equal(text("trip-times"), "2026 · 2:05 PM – 3:40 PM");
+  assert.equal(text("trip-title"), "Trip");
+  assert.equal(text("trip-times"), "Oct 20, 2026 · 2:05 PM – 3:40 PM");
   assert.deepEqual([text("trip-distance"), text("trip-duration"), text("trip-pace")], ["100 m", "1 h 35", "63 m/h"]);
   assert.equal(text("trip-count"), "2", "with no place passed, the card counts marks instead of saying 0");
   assert.deepEqual(shown.at(-1), [{ x: 100, y: 100 }, { x: 100, y: 300 }].map((p, i) => ({ ...p, time: state.trips[0]!.points[i]!.time })));
@@ -1843,7 +1843,7 @@ test("a finished trip can be renamed, read mark by mark, and saved as a route on
   controls.saveName();
   flushSync();
   assert.equal(text("trip-title"), "Salle Z loop");
-  assert.equal(text("trip-times"), "Oct 20, 2026 · 2:05 PM – 3:05 PM", "with a name, the day has to be said");
+  assert.equal(text("trip-times"), "Oct 20, 2026 · 2:05 PM – 3:05 PM", "a name replaces only the title");
   assert.equal(state.trips[0]!.name, "Salle Z loop");
 
   click("trip-route");

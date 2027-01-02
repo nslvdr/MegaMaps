@@ -56,9 +56,10 @@
   flex-col items-center gap-8 wide:top-(--hud-top) wide:max-w-[min(var(--surface-width),calc(100vw-2*(var(--edge-r)+164px)))]">
   <div id="ocr-progress" role="progressbar" aria-label={t("Finding text")} aria-valuemin="0" aria-valuemax="100"
     aria-valuenow={controls.ocrProgress?.percent} hidden={!controls.ocrProgress} class={[toast, "[--c:var(--neon-saved)]"]}>
-    <Icon svg={icons.scanText} class="size-20 text-c" /><p class="m-0 text-balance">{t("Finding text")}</p>
-    <span id="ocr-percent" class="min-w-[4ch] text-right font-strong whitespace-nowrap tabular-nums"
-      >{controls.ocrProgress?.left ? `${controls.ocrProgress.percent}% · ${controls.ocrProgress.left}` : `${controls.ocrProgress?.percent ?? 0}%`}</span>
+    <Icon svg={icons.scanText} class="size-20 text-c" /><!-- Two lines from the start, so the time left changes nothing but the words. -->
+    <div class="min-w-142"><p class="m-0">{t("Finding text")}</p>
+    <span id="ocr-percent" class="block text-small whitespace-nowrap text-muted tabular-nums"
+      >{controls.ocrProgress?.left ? `${controls.ocrProgress.percent}% · ${controls.ocrProgress.left}` : `${controls.ocrProgress?.percent ?? 0}%`}</span></div>
   </div>
   <div id="toast-bar" hidden={!controls.toast.shown} data-tone={controls.toast.tone}
     class={[toast, toastTone[controls.toast.tone], controls.toastUndo && "py-4! pr-4!"]}>

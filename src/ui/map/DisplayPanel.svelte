@@ -11,7 +11,7 @@
   import type { ViewerControls } from "../viewer-controls.svelte";
 
   // View settings: Dark map for everything, then two sections alike, each a
-  // Brightness slider over a row of three tiles: the map and its layers, and
+  // Brightness slider over its tiles, two a row: the map and its layers, and
   // the streets once the map is lined up with them. The Places tile's filter opens a
   // checklist of the kinds of place to show.
   let { controls, hidden }: { controls: ViewerControls; hidden: boolean } = $props();
@@ -39,8 +39,8 @@
     on ? "border-k/45 tint-k/12" : "border-glass-line bg-fill"];
   const tileIcon = (on: boolean) => ["grid size-34 shrink-0 place-items-center rounded-full [&>svg]:size-20", on ? "bg-k text-black" : "bg-fill-strong text-muted"];
   const tileText = "flex min-w-0 flex-col [&>strong]:text-body [&>strong]:font-semibold [&>strong]:leading-tight [&>small]:text-small [&>small]:text-muted";
-  // A tile in a row of three: icon above its name and state.
-  const small = "relative flex min-w-0 cursor-pointer flex-col items-start gap-8 px-12 py-10";
+  // A tile, two a row: its icon beside its name and state, or above them where a filter needs the corner.
+  const small = "relative flex min-h-56 min-w-0 cursor-pointer items-center gap-10 px-12 py-8";
   // A section title, with its layer's icon.
   const heading = "mt-12 flex items-center gap-6 text-small font-strong tracking-caps text-muted uppercase [&>svg]:size-16";
   // Native radios and switches keep a full-size touch target under the tile.
@@ -58,10 +58,10 @@
   <BrightnessTile name="brightness" label={t("Map brightness")} levels={BRIGHTNESS_LEVELS} value={view.dimming}
     onpick={(level) => controls.setBrightness(level)} />
   <!-- A hidden layer reads as off at a glance: its tile greys and says so. -->
-  <div role="group" aria-label={t("Show on map")} class="grid grid-cols-3 gap-8">
+  <div role="group" aria-label={t("Show on map")} class="grid grid-cols-2 gap-8">
     {#each layerNames as layer (layer)}
-      <div class={["relative grid min-w-0", layers[layer].neon]}>
-        <label class={[tile(view.layers[layer]), small]}>
+      <div class={["relative grid min-w-0", layer === "labels" && "col-span-2", layers[layer].neon]}>
+        <label class={[tile(view.layers[layer]), small, layer !== "labels" && "flex-col items-start! gap-8!"]}>
           <input type="checkbox" role="switch" id={layers[layer].id} aria-label={layers[layer].label} checked={view.layers[layer]}
             onchange={(event) => controls.setLayer(layer, event.currentTarget.checked)} class={fill} />
           <span class={tileIcon(view.layers[layer])}><Icon svg={layers[layer].icon} /></span>
@@ -85,7 +85,7 @@
     <div class="grid gap-8 [--c:var(--neon-add)] [--k:var(--neon-add)]">
       <BrightnessTile name="street-brightness" label={t("Street brightness")} levels={STREET_LEVELS} value={view.street.brightness}
         disabled={!on} onpick={(level) => controls.setStreetBrightness(level)} />
-      <div class="grid grid-cols-3 gap-8">
+      <div class="grid grid-cols-2 gap-8">
         <label class={[tile(on), small]}>
           <input type="checkbox" role="switch" id="streets" aria-label={t("Streets")} checked={on}
             onchange={(event) => controls.setStreets(event.currentTarget.checked)} class={fill} />
@@ -94,16 +94,16 @@
             <small id="streets-hint">{on ? t("Visible") : t("Hidden")}</small></span>
         </label>
         <label class={[tile(fades), small, !on && "opacity-40"]}>
-          <input type="checkbox" role="switch" id="street-fade" aria-label={t("Zoom fade")} checked={view.street.fade} disabled={!on}
+          <input type="checkbox" role="switch" id="street-fade" aria-label={t("Fade")} checked={view.street.fade} disabled={!on}
             onchange={(event) => controls.setStreetFade(event.currentTarget.checked)} class={fill} />
           <span class={tileIcon(fades)}><Icon svg={icons.zoomIn} /></span>
-          <span class={tileText}><strong class={fades ? "text-text" : "text-muted"}>{t("Zoom fade")}</strong>
-            <small>{view.street.fade ? t("On") : t("Off")}</small></span>
+          <span class={tileText}><strong class={fades ? "text-text" : "text-muted"}>{t("Fade")}</strong>
+            <small class="whitespace-nowrap">{view.street.fade ? t("On zoom") : t("Off")}</small></span>
         </label>
         <div role="radiogroup" aria-label={t("Street color")}
-          class={[tile(), "flex min-w-0 flex-col gap-6 px-12 py-10", !on && "opacity-40"]}>
+          class={[tile(), "col-span-2 flex min-h-56 items-center justify-between gap-10 px-12 py-8", !on && "opacity-40"]}>
           <strong class="text-body font-semibold leading-tight">{t("Color")}</strong>
-          <div class="grid grid-cols-2 justify-items-center">
+          <div class="flex gap-4">
             {#each streetColors as color (color)}
               {@const picked = view.street.color === color}
               <label class="relative grid size-36 cursor-pointer place-items-center">

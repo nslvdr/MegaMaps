@@ -25,13 +25,14 @@
 
 <dialog id="trip-dialog" aria-labelledby="trip-title" data-reading onclose={() => controls.tripClosed()} class={card}>
   <DialogHeader id="trip-title" title={trip?.title ?? ""} icon={icons.trail} class="mb-0! shrink-0" close={{ id: "trip-close", onclick: () => controls.closePlaceDetails() }}>
-    {#snippet subtitle()}<p id="trip-times" class="mt-4 mb-0 text-small text-muted">{trip?.times}</p>{/snippet}
     {#snippet actions()}
       <HeaderButton id="trip-route" icon={trip?.saved ? icons.check : icons.route} label={trip?.saved ? t("Saved as route") : t("Save as route")}
         disabled={trip?.saved} onclick={() => controls.saveTripRoute()} />
       <HeaderButton id="trip-edit" icon={icons.edit} label={t("Rename trip")} onclick={() => controls.renameTrip()} />
     {/snippet}
   </DialogHeader>
+  <!-- Under the whole header, so the date and times keep to one line. -->
+  <p id="trip-times" class="mt-4 mb-0 ml-32 shrink-0 text-small text-balance text-muted">{trip?.times}</p>
   <Rows class="flex min-h-0 flex-col">
     <dl class="m-0 grid shrink-0 grid-cols-2">
       {#each trip?.stats ?? [] as stat (stat.id)}
@@ -55,7 +56,7 @@
     {#snippet actions()}<HeaderButton id="mark-edit" icon={icons.edit} label={t("Edit mark")} onclick={() => controls.toggleMarkActions()} />{/snippet}
   </DialogHeader>
   <Actions row id="mark-actions" hidden={!controls.markActions} class="motion mt-16! [--enter-from:translateY(12px)]">
-    <Button id="mark-delete" variant="quiet-danger" icon={icons.trash} label={armed ? t("Tap again") : t("Delete")} {armed}
+    <Button id="mark-delete" variant="quiet-danger" icon={icons.trash} label={armed ? t("Confirm") : t("Delete")} {armed}
       onclick={() => controls.deleteMarkTap()} />
     <Button id="mark-move" variant="quiet" icon={icons.move} label={t("Move")} onclick={() => controls.moveMark()} />
   </Actions>
