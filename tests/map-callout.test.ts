@@ -107,6 +107,42 @@ test("saved places and routes open into named balloons and retain layer/edit con
   overlay.dispose();
 });
 
+test("places of a hidden type leave the map, except one being read", (t) => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const { document } = parseHTML('<html><body><svg class="map-overlay"></svg></body></html>');
+  Object.defineProperty(globalThis, "document", { value: document, configurable: true });
+  const svg = document.querySelector<SVGSVGElement>("svg")!;
+  const state = defaultNavigation("kinds");
+  state.markers = (["entrance", "graffiti"] as const).map((kind, index) =>
+    ({ id: kind, kind, label: kind, description: "", point: { x: 150 + index * 300, y: 200 }, created: 0 }));
+  state.hiddenKinds = ["graffiti"];
+  const overlay = new NavigationOverlay(svg);
+  overlay.rebuild(state);
+  const shown = () => {
+    overlay.draw({ x: 0, y: 0, scale: 1 }, { width: 700, height: 500 });
+    now += 1000;
+    overlay.draw({ x: 0, y: 0, scale: 1 }, { width: 700, height: 500 });
+    const pins = [...svg.querySelectorAll('[data-layer="places"]:not(.place-labels) > g')];
+    const names = [...svg.querySelectorAll(".place-labels .map-balloon")];
+    return state.markers.filter((_, i) => {
+      const pin = !pins[i]!.classList.contains("kind-hidden");
+      assert.equal(!names[i]!.hasAttribute("hidden") && !!overlay.labelAt({ x: state.markers[i]!.point.x, y: balloonBox(names[i]!).top + 2 }), pin,
+        "a place's name comes and goes with its pin");
+      return pin;
+    }).map((marker) => marker.id);
+  };
+  assert.deepEqual(shown(), ["entrance"]);
+  overlay.setSelected("graffiti");
+  assert.equal(overlay.hides(state.markers[1]!), false, "opened from Saved, it shows while it is read");
+  assert.equal(svg.querySelector(".kind-hidden"), null);
+  overlay.setSelected();
+  assert.deepEqual(shown(), ["entrance"]);
+  overlay.setLayers(state.layers, []);
+  assert.deepEqual(shown(), ["entrance", "graffiti"]);
+  overlay.dispose();
+});
+
 test("a pin grows into its balloon, moves to a free side, and shrinks back into the pin when there is no room", (t) => {
   let now = 0;
   t.mock.method(performance, "now", () => now);

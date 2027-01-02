@@ -393,6 +393,11 @@ test("renderer restores a rotated view, inverts only the map, keeps margins dark
     assert.equal(internals.tap({ x: pin.x + 120, y: pin.y + 120 }), false,
       "an empty tap stays free to start a double-tap zoom");
     assert.equal(emptyTaps, 1, "and tells the controls nothing was hit");
+    state.hiddenKinds = ["landmark", "entrance"];
+    viewer.updateNavigation(state);
+    assert.equal(internals.tap({ x: pin.x + 12, y: pin.y - 18 }), false, "a place of a hidden type can't be tapped");
+    state.hiddenKinds = [];
+    emptyTaps = 1;
 
     // Route lines are selectable at a fixed screen distance, even when zoomed or rotated.
     state.markers = [];

@@ -114,6 +114,8 @@ export interface NavigationState {
   /** Incremented by Replace so older windows cannot restore removed annotations. */
   annotationRevision?: number;
   layers: Layers;
+  /** Kinds of place kept off the map while the places layer shows. */
+  hiddenKinds: MapMarker["kind"][];
   /** Where the map lies on Earth, once calibrated against the streets. */
   geo?: Geo;
   /** The scale last set with the Measure tool: calibrating replaces `metresPerPixel`, this stays to go back to. */
@@ -165,6 +167,7 @@ export function defaultNavigation(mapId: string): NavigationState {
       routes: true,
       labels: true,
     },
+    hiddenKinds: [],
   };
 }
 // Saves from before the compass mode only had a rotation lock.
@@ -214,6 +217,8 @@ export function normalizeNavigation(stored: StoredNavigation): NavigationState {
   for (const name of layerNames)
     if (typeof stored.layers?.[name] === "boolean")
       layers[name] = stored.layers[name];
+  const hiddenKinds = Array.isArray(stored.hiddenKinds)
+    ? stored.hiddenKinds.filter((kind) => Object.hasOwn(markerKinds, kind)) : [];
   const markers = [
     ...(stored.markers ?? []).map(({ note, lastSeen, seenAt, ...marker }): MapMarker => {
       const log = visitFromLastSeen(marker.log, marker.created, lastSeen);
@@ -240,7 +245,7 @@ export function normalizeNavigation(stored: StoredNavigation): NavigationState {
   );
   const trail = Array.isArray(stored.trail) ? stored.trail.filter(isTrailPoint) : [];
   const trips = Array.isArray(stored.trips) ? stored.trips.filter(isTrip) : [];
-  return { ...defaults, ...current, markers, routes, trail, trips, layers };
+  return { ...defaults, ...current, markers, routes, trail, trips, layers, hiddenKinds };
 }
 // Distinct, high-contrast colors on both black and light maps.
 export const routeColors = ["#38d6ff", "#ff6bd6", "#ffd23f", "#7dff8a", "#b18cff"];

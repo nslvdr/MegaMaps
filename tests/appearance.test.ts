@@ -60,6 +60,11 @@ test("transparent pixels are ignored and unmeasured maps get a safe default", ()
   assert.equal(render(fallback, 230), 0);
 });
 
+test("hidden place types are kept, without any the app no longer knows", () => {
+  assert.deepEqual(normalizeNavigation({ mapId: "old" }).hiddenKinds, []);
+  assert.deepEqual(normalizeNavigation({ mapId: "new", hiddenKinds: ["graffiti", "photo" as never] }).hiddenKinds, ["graffiti"]);
+});
+
 test("stored navigation from before layers gains every default", () => {
   const state = normalizeNavigation({
     mapId: "old",

@@ -91,14 +91,15 @@ export function arrows(points: Point[]) {
 type OverlayCallout = {
   callout: MapBalloon; point: Point; layer: Layer; priority: number;
   /** Build order, which breaks priority ties the same way on every sort. */
-  order: number; markerId?: string; routeId?: string;
+  order: number; marker?: MapMarker; markerId?: string; routeId?: string;
 };
 export class NavigationOverlay {
   private points: { element: SVGGElement; point: Point; outside?: boolean }[] = [];
   private paths: PathItem[] = [];
   private callouts: OverlayCallout[] = [];
   /** Each place's pin and route's group, which wear "selected". */
-  private selectable: { id: string; element: SVGGElement }[] = [];
+  private selectable: { id: string; element: SVGGElement; marker?: MapMarker }[] = [];
+  private hiddenKinds = new Set<MapMarker["kind"]>();
   private searchMarkers = new Set<string>();
   private anchors: CalloutBounds[] = [];
   private editing?: string;
@@ -146,6 +147,7 @@ export class NavigationOverlay {
     if (id === this.selected) return;
     this.selected = id;
     for (const item of this.selectable) item.element.classList.toggle("selected", item.id === id);
+    this.hideKinds();
     for (const item of this.callouts) this.raise(item);
     this.sortCallouts();
   }
@@ -191,9 +193,19 @@ export class NavigationOverlay {
   setSearchMarkers(ids: string[]) {
     this.searchMarkers = new Set(ids);
   }
-  setLayers(layers: Layers) {
+  setLayers(layers: Layers, hiddenKinds: readonly MapMarker["kind"][] = []) {
     for (const [name, visible] of Object.entries(layers))
       this.svg.classList.toggle(`hide-${name}`, !visible);
+    this.hiddenKinds = new Set(hiddenKinds);
+    this.hideKinds();
+  }
+  /** Whether a place's kind keeps it off the map; one being read or moved always shows. */
+  hides(marker: MapMarker) {
+    return this.hiddenKinds.has(marker.kind) && marker.id !== this.selected && marker.id !== this.moving;
+  }
+  private hideKinds() {
+    for (const { element, marker } of this.selectable)
+      if (marker) element.classList.toggle("kind-hidden", this.hides(marker));
   }
   rebuild(state: NavigationState) {
     this.state = state;
@@ -204,7 +216,7 @@ export class NavigationOverlay {
     // Labels carry on from where they were, so a rebuild does not make them jump.
     const previous = new Map(this.callouts.map(item => [item.markerId ?? item.routeId, item.callout]));
     this.callouts = [];
-    this.setLayers(state.layers);
+    this.setLayers(state.layers, state.hiddenKinds);
     const group = (layer: Layer, className = "") => {
       const element = node("g", { "data-layer": layer, class: className });
       this.svg.append(element);
@@ -228,13 +240,14 @@ export class NavigationOverlay {
     };
     const label = (
       parent: SVGGElement, text: string, point: Point,
-      callout: MapBalloon, layer: Layer, markerId?: string, routeId?: string,
+      callout: MapBalloon, layer: Layer, marker?: MapMarker, routeId?: string,
     ) => {
+      const markerId = marker?.id;
       callout.element.classList.add("overlay-label");
       callout.setText(text);
       callout.follow(previous.get(markerId ?? routeId));
       parent.append(callout.element);
-      const item = { callout, point, layer, priority: 0, order: this.callouts.length, markerId, routeId };
+      const item = { callout, point, layer, priority: 0, order: this.callouts.length, marker, markerId, routeId };
       this.raise(item);
       this.callouts.push(item);
     };
@@ -352,12 +365,13 @@ export class NavigationOverlay {
       else if (marker.id === this.found) element.classList.add("found");
       if (marker.id === this.selected) element.classList.add("selected");
       if (this.placed && !this.placed.has(marker.id)) body.classList.add("added");
-      this.selectable.push({ id: marker.id, element });
+      this.selectable.push({ id: marker.id, element, marker });
       placeBody(body, marker.kind, marker);
       const balloon = new MapBalloon(placeSymbol(marker), body);
       if (marker.id === this.found) balloon.element.classList.add("found");
-      label(balloons, marker.label, marker.point, balloon, "places", marker.id);
+      label(balloons, marker.label, marker.point, balloon, "places", marker);
     }
+    this.hideKinds();
     this.placed = new Set(state.markers.map((marker) => marker.id));
     // Shown even with the places layer hidden: it is what the user is adding.
     if (this.preview) {
@@ -416,6 +430,7 @@ export class NavigationOverlay {
     };
     if (this.visible("places"))
       for (const marker of this.state?.markers ?? []) {
+        if (this.hides(marker)) continue;
         const raised = marker.id === this.moving || marker.id === this.selected;
         reserve(pinBounds(worldToScreen(camera, marker.point), raised ? 18 : 12, raised));
       }
@@ -483,9 +498,10 @@ export class NavigationOverlay {
     const focused = this.callouts.some(item => item.markerId && item.markerId === this.selected);
     const wanted = (priority: number) => (named && !focused) || priority > 0;
     let cover: CalloutBounds | undefined;
-    for (const { callout, point, layer, priority, markerId } of [...this.callouts.filter(leads), ...this.callouts.filter(item => !leads(item))]) {
+    for (const { callout, point, layer, priority, marker, markerId } of [...this.callouts.filter(leads), ...this.callouts.filter(item => !leads(item))]) {
       const p = worldToScreen(camera, point);
-      if ((markerId && this.searchMarkers.has(markerId)) || !this.visible(layer) || !this.visible("labels")) {
+      if ((markerId && this.searchMarkers.has(markerId)) || !this.visible(layer) || !this.visible("labels") ||
+          (marker && this.hides(marker))) {
         callout.hide();
         continue;
       }

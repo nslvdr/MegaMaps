@@ -2,6 +2,7 @@
   import { t } from "../../i18n";
   import { plural } from "../format";
   import { icons } from "../icons";
+  import FilterButton from "../kit/FilterButton.svelte";
   import Icon from "../kit/Icon.svelte";
   import Switch from "../kit/Switch.svelte";
   import BrightnessTile from "./BrightnessTile.svelte";
@@ -11,14 +12,17 @@
 
   // View settings: Dark map for everything, then two sections alike, each a
   // Brightness slider over a row of three tiles: the map and its layers, and
-  // the streets once the map is lined up with them.
+  // the streets once the map is lined up with them. The Places tile's filter opens a
+  // checklist of the kinds of place to show.
   let { controls, hidden }: { controls: ViewerControls; hidden: boolean } = $props();
   const view = $derived.by(() => {
     controls.tick;
     const state = controls.state;
     return { inverted: state.inverted, dimming: state.dimming, layers: state.layers,
       street: { brightness: state.streetBrightness, color: state.streetColor, fade: state.streetFade },
-      status: controls.darkStatus(), counts: { routes: state.routes.length, places: state.markers.length }, streets: controls.streetsView() };
+      status: controls.darkStatus(), counts: { routes: state.routes.length, places: state.markers.length,
+        shown: state.markers.filter((marker) => !state.hiddenKinds.includes(marker.kind)).length },
+      filter: state.layers.places && controls.offersKinds(), streets: controls.streetsView() };
   });
   const layers = {
     routes: { label: t("Routes"), icon: icons.route, neon: "[--k:var(--kind-route)]", id: "layer-routes" },
@@ -26,7 +30,8 @@
     labels: { label: t("Names"), icon: icons.text, neon: "[--k:var(--neon-saved)]", id: "layer-labels" },
   };
   const hint = (layer: (typeof layerNames)[number]) => !view.layers[layer] ? t("Hidden")
-    : layer === "routes" ? plural(view.counts.routes, "route") : layer === "places" ? plural(view.counts.places, "place") : t("Visible");
+    : layer === "routes" ? plural(view.counts.routes, "route") : layer === "places" ? view.counts.shown < view.counts.places
+      ? t("{shown} of {total}", { shown: view.counts.shown, total: view.counts.places }) : plural(view.counts.places, "place") : t("Visible");
   const colorNames = { pink: t("Pink"), violet: t("Violet"), grey: t("Gray"), osm: t("Original") };
 
   // A tile wears its --k neon when on; off, it greys. Its icon sits in a circle.
@@ -55,13 +60,19 @@
   <!-- A hidden layer reads as off at a glance: its tile greys and says so. -->
   <div role="group" aria-label={t("Show on map")} class="grid grid-cols-3 gap-8">
     {#each layerNames as layer (layer)}
-      <label class={[tile(view.layers[layer]), layers[layer].neon, small]}>
-        <input type="checkbox" role="switch" id={layers[layer].id} aria-label={layers[layer].label} checked={view.layers[layer]}
-          onchange={(event) => controls.setLayer(layer, event.currentTarget.checked)} class={fill} />
-        <span class={tileIcon(view.layers[layer])}><Icon svg={layers[layer].icon} /></span>
-        <span class={tileText}><strong class={view.layers[layer] ? "text-text" : "text-muted"}>{layers[layer].label}</strong>
-          <small id="{layers[layer].id}-hint">{hint(layer)}</small></span>
-      </label>
+      <div class={["relative grid min-w-0", layers[layer].neon]}>
+        <label class={[tile(view.layers[layer]), small]}>
+          <input type="checkbox" role="switch" id={layers[layer].id} aria-label={layers[layer].label} checked={view.layers[layer]}
+            onchange={(event) => controls.setLayer(layer, event.currentTarget.checked)} class={fill} />
+          <span class={tileIcon(view.layers[layer])}><Icon svg={layers[layer].icon} /></span>
+          <span class={tileText}><strong class={view.layers[layer] ? "text-text" : "text-muted"}>{layers[layer].label}</strong>
+            <small id="{layers[layer].id}-hint">{hint(layer)}</small></span>
+        </label>
+        {#if layer === "places" && view.filter}
+          <FilterButton id="places-kinds" label={t("Place types")} open={controls.rowMenu === "places-kinds"} active={view.counts.shown < view.counts.places}
+            onclick={() => controls.toggleMenu("places-kinds")} class="absolute top-4 right-4" />
+        {/if}
+      </div>
     {/each}
   </div>
 
